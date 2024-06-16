@@ -6,7 +6,7 @@ Welcome to verasity.ai, an AI enabled marketing site analyzer, SEO and performan
 
 ## Features
 
-| core features | future builds | 
+| core features(under development) | future builds | 
 |---|---|---|
 | Analyzer service | Chat bots. | 
 | Scrapper service | SEO testing |

@@ -1,101 +1,256 @@
-import Image from "next/image";
+import NavBar from "@/components/navbar";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { pricingCards } from "@/constants/landing-page";
+import clsx from "clsx";
+import { Check, Github, Linkedin, Twitter } from "lucide-react";
+import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <main>
+      <NavBar />
+      <section>
+        <div className="flex items-center justify-center flex-col mt-[80px] gap-4 ">
+          <span className="text-orange bg-orange-400/20 px-4 py-2 rounded-full text-sm font-semibold">
+            Your AI powered marketing site analyzer
+          </span>
+          <p className="font-extrabold text-5xl mb-9 mt-10 text-orange-500/55">
+            OptimetricsAI
+          </p>
+          <p className="text-center max-w-[500px] mb-4">
+            Get a personalized and interactive analysis and report for the sales
+            performance of your marketing site!
+          </p>
+          <Button className="bg-orange font-bold text-orange-600 hover:bg-gray-200/20 shadow-lg px-5 py-3">
+            Start For Free
+          </Button>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+      </section>
+      <section
+        className="flex justify-center items-center flex-col gap-4 mt-40"
+        id="pricing"
+      >
+        <h2 className="text-4xl text-center"> Choose what fits you right</h2>
+        <p className="text-muted-foreground text-center max-w-lg">
+          Our straightforward pricing plans are tailored to meet your needs. If
+          {" you're"} not ready to commit you can get started for free.
+        </p>
+      </section>
+      <div className="flex justify-center gap-6 flex-wrap mt-6 ">
+        {pricingCards.map((card) => (
+          <Card
+            key={card.title}
+            className={clsx("w-[400px] flex flex-col justify-between", {
+              "border-2 border-primary shadow-lg": card.title === "Unlimited",
+            })}
+          >
+            <CardHeader>
+              <CardTitle className="text-orange">{card.title}</CardTitle>
+              <CardDescription>
+                {pricingCards.find((c) => c.title === card.title)?.description}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <span className="text-4xl font-bold">{card.price}</span>
+              <span className="text-muted-foreground">
+                <span>/ month</span>
+              </span>
+            </CardContent>
+            <CardFooter className="flex flex-col items-start gap-4">
+              <div>
+                {card.features.map((feature) => (
+                  <div key={feature} className="flex gap-2">
+                    <Check />
+                    <p>{feature}</p>
+                  </div>
+                ))}
+              </div>
+              <Link
+                href={`/dashbord?plan=${card.title}`}
+                className="bg-gray-200/30 hover:bg-gray-200/55 shadow-md border-orange border-2 p-2 w-full text-center font-semibold text-orange-700 rounded-md"
+              >
+                Get Started
+              </Link>
+            </CardFooter>
+          </Card>
+        ))}
+      </div>
+
+      <footer className="w-full border-t bg-gradient-to-b from-orange-100/20 to-orange-50/10 mt-40 py-12 pl-24">
+        <div className="container grid grid-cols-1 md:grid-cols-4 gap-8 px-4">
+          {/* Product Column */}
+          <div className="space-y-3">
+            <h3 className="text-orange-500 font-bold text-lg">Product</h3>
+            <ul className="space-y-2">
+              <li>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  Features
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  Pricing
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  API Docs
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  Status
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Company Column */}
+          <div className="space-y-3">
+            <h3 className="text-orange-500 font-bold text-lg">Company</h3>
+            <ul className="space-y-2">
+              <li>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  About
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  Blog
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  Careers
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  Partners
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Resources Column */}
+          <div className="space-y-3">
+            <h3 className="text-orange-500 font-bold text-lg">Resources</h3>
+            <ul className="space-y-2">
+              <li>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  Documentation
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  Guides
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  Support
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  Security
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Contact Column */}
+          <div className="space-y-3">
+            <h3 className="text-orange-500 font-bold text-lg">Contact</h3>
+            <ul className="space-y-2">
+              <li className="text-gray-600">hello@optimetrcis.ai</li>
+              <li className="text-gray-600">+1 (555) 123-4567</li>
+              <div className="flex space-x-4 pt-2">
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  <Twitter className="w-5 h-5" />
+                </a>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  <Github className="w-5 h-5" />
+                </a>
+                <a
+                  href="#"
+                  className="text-gray-600 hover:text-orange-500 transition-colors"
+                >
+                  <Linkedin className="w-5 h-5" />
+                </a>
+              </div>
+            </ul>
+          </div>
+        </div>
+
+        {/* Copyright Section */}
+        <div className="border-t mt-12 pt-8">
+          <div className="container px-2  pr-24 flex flex-col md:flex-row justify-between items-center text-sm text-gray-500">
+            <span>© 2025 OptimetricsAI. All rights reserved.</span>
+            <div className="flex space-x-4 mt-4 md:mt-0">
+              <a href="#" className="hover:text-orange-500 transition-colors">
+                Privacy Policy
+              </a>
+              <a href="#" className="hover:text-orange-500 transition-colors">
+                Terms of Service
+              </a>
+              <a href="#" className="hover:text-orange-500 transition-colors">
+                Cookie Settings
+              </a>
+            </div>
+          </div>
+        </div>
       </footer>
-    </div>
+    </main>
   );
 }

@@ -1,13 +1,14 @@
-import { cn } from '@/lib/utils'
-import React from 'react'
+import { cn } from "@/lib/utils";
+import React from "react";
+import { DynamicOptionsLoadingProps } from "next/dynamic";
 
-type SpinnerProps = {
-  noPadding?: boolean
-}
+type SpinnerProps = DynamicOptionsLoadingProps & {
+  noPadding?: boolean;
+};
 
 export const Spinner = ({ noPadding }: SpinnerProps) => {
   return (
-    <div className={cn('w-full flex justify-center', noPadding ? '' : 'py-10')}>
+    <div className={cn("w-full flex justify-center", noPadding ? "" : "py-10")}>
       <div role="status">
         <svg
           aria-hidden="true"
@@ -28,5 +29,5 @@ export const Spinner = ({ noPadding }: SpinnerProps) => {
         <span className="sr-only">Loading...</span>
       </div>
     </div>
-  )
-}
+  );
+};

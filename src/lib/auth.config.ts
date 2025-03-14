@@ -44,6 +44,12 @@ const authConfig = {
             name: user.name,
           };
         }
+        if (
+          !credentials?.password ||
+          typeof credentials.password !== "string"
+        ) {
+          throw new Error("Password is required and must be a string");
+        }
 
         // Signup for new users
         if (credentials?.password && credentials?.name) {
@@ -115,14 +121,14 @@ const authConfig = {
       return true;
     },
     async jwt({ token, user }) {
-      if (user) {
+      if (user?.id) {
         token.id = user.id;
       }
       return token;
     },
     async session({ session, token }) {
-      if (token.id) {
-        session.user.id = token.id as string;
+      if (token?.id && typeof token.id === "string") {
+        session.user.id = token.id;
       }
       return session;
     },

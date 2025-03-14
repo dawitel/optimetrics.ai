@@ -1,0 +1,12 @@
+{
+  "builds": [
+    {
+      "src": "package.json",
+      "use": "@vercel/node",
+      "config": {
+        "installCommand": "pnpm install",
+        "buildCommand": "pnpm prisma generate && pnpm run build"
+      }
+    }
+  ]
+}

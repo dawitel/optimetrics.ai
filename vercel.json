@@ -5,7 +5,7 @@
       "use": "@vercel/node",
       "config": {
         "installCommand": "pnpm install",
-        "buildCommand": "pnpm prisma generate && pnpm run build"
+        "buildCommand": "pnpx prisma generate && pnpm run build"
       }
     }
   ]

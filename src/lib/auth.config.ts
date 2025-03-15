@@ -8,8 +8,8 @@ import prisma from "./db";
 const authConfig = {
   providers: [
     GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      clientId: process.env.GOOGLE_CLIENT_ID as string,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     }),
     CredentialProvider({
       name: "Credentials",
@@ -25,7 +25,7 @@ const authConfig = {
         }
 
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
+          where: { email: credentials.email as string },
         });
 
         // OTP-based sign-in for existing users
@@ -44,6 +44,7 @@ const authConfig = {
             name: user.name,
           };
         }
+
         if (
           !credentials?.password ||
           typeof credentials.password !== "string"
@@ -61,8 +62,8 @@ const authConfig = {
           const hashedPassword = await bcrypt.hash(password, 10); // Correct usage
           const newUser = await prisma.user.create({
             data: {
-              email: credentials.email,
-              name: credentials.name,
+              email: credentials.email as string,
+              name: credentials.name as string,
               password: hashedPassword,
             },
           });

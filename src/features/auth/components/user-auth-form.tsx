@@ -48,9 +48,16 @@ const signupSchema = z
     path: ["confirmPassword"],
   });
 
+const signinSchema = z.object({
+  password: z
+    .string()
+    .min(8, { message: "Password must be at least 8 characters" }),
+});
+
 type EmailFormValue = z.infer<typeof emailSchema>;
 type OTPFormValue = z.infer<typeof otpSchema>;
 type SignupFormValue = z.infer<typeof signupSchema>;
+type SigninFormValue = z.infer<typeof signinSchema>;
 
 export default function UserAuthForm() {
   const searchParams = useSearchParams();
@@ -59,6 +66,9 @@ export default function UserAuthForm() {
   const [email, setEmail] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [isExistingUser, setIsExistingUser] = useState(false);
+  const [authMethod, setAuthMethod] = useState<"oauth" | "password" | null>(
+    null,
+  );
   const [loading, startTransition] = useTransition();
 
   // Forms for each step
@@ -82,33 +92,51 @@ export default function UserAuthForm() {
     },
   });
 
-  // Step 1: Check email and send OTP
+  const signinForm = useForm<SigninFormValue>({
+    resolver: zodResolver(signinSchema),
+    defaultValues: { password: "" },
+  });
+
+  // Step 1: Check email and determine authentication method
   const onEmailSubmit = async (data: EmailFormValue) => {
     startTransition(async () => {
       try {
-        // Check if email exists
-        const existingUser = await fetch("/api/auth/check-email", {
+        // Check if email exists and the authentication method
+        const response = await fetch("/api/auth/check-email", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: data.email }),
         });
 
-        const { exists } = await existingUser.json();
+        const { exists, method } = await response.json();
         setIsExistingUser(exists);
+        setAuthMethod(method);
 
-        // Send OTP
-        const otpResponse = await fetch("/api/auth/send-otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: data.email }),
-        });
+        if (exists) {
+          if (method === "oauth") {
+            // If user signed up with OAuth, prompt them to sign in with Google
+            toast.info("Please sign in with Google.");
+            return;
+          } else if (method === "password") {
+            // If user signed up with email/password, show the sign-in form
+            setEmail(data.email);
+            return;
+          }
+        } else {
+          // Send OTP for new users
+          const otpResponse = await fetch("/api/auth/send-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: data.email }),
+          });
 
-        if (!otpResponse.ok) throw new Error("Failed to send OTP");
+          if (!otpResponse.ok) throw new Error("Failed to send OTP");
 
-        setEmail(data.email);
-        setOtpSent(true);
-        setStep("otp");
-        toast.success(`OTP sent to ${data.email}!`);
+          setEmail(data.email);
+          setOtpSent(true);
+          setStep("otp");
+          toast.success(`OTP sent to ${data.email}!`);
+        }
       } catch (error) {
         toast.error("Failed to process email. Please try again.");
       }
@@ -127,26 +155,9 @@ export default function UserAuthForm() {
 
         if (!response.ok) throw new Error("Invalid OTP");
 
-        if (isExistingUser) {
-          // Sign in existing user
-          const result = await signIn("credentials", {
-            email,
-            otp: data.otp,
-            callbackUrl: callbackUrl ?? "/dashboard",
-            redirect: false,
-          });
-
-          if (result?.error) {
-            toast.error("Sign-in failed. Please try again.");
-          } else {
-            toast.success("Signed in successfully!");
-            window.location.href = callbackUrl ?? "/dashboard";
-          }
-        } else {
-          // Proceed to signup step for new users
-          setStep("signup");
-          toast.success("OTP verified! Please complete your signup.");
-        }
+        // Proceed to signup step for new users
+        setStep("signup");
+        toast.success("OTP verified! Please complete your signup.");
       } catch (error) {
         toast.error("Invalid OTP. Please try again.");
       }
@@ -169,6 +180,29 @@ export default function UserAuthForm() {
       } else {
         toast.success("Signed up successfully!");
         window.location.href = callbackUrl ?? "/dashboard";
+      }
+    });
+  };
+
+  // Sign In
+  const onSigninSubmit = async (data: SigninFormValue) => {
+    startTransition(async () => {
+      try {
+        const result = await signIn("credentials", {
+          email,
+          password: data.password,
+          callbackUrl: callbackUrl ?? "/dashboard",
+          redirect: false,
+        });
+
+        if (result?.error) {
+          toast.error("Sign-in failed. Please try again.");
+        } else {
+          toast.success("Signed in successfully!");
+          window.location.href = callbackUrl ?? "/dashboard";
+        }
+      } catch (error) {
+        toast.error("Invalid credentials. Please try again.");
       }
     });
   };
@@ -302,17 +336,13 @@ export default function UserAuthForm() {
               className="w-full mt-2 bg-orange-500 text-white font-semibold rounded-lg shadow-md hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-700 transition-all duration-200"
               type="submit"
             >
-              {loading
-                ? "Verifying..."
-                : isExistingUser
-                  ? "Sign In"
-                  : "Verify OTP"}
+              {loading ? "Verifying..." : "Verify OTP"}
             </Button>
           </form>
         </Form>
       )}
 
-      {/* Step 3: Sign Up (only for new users) */}
+      {/* Step 3: Sign Up */}
       {step === "signup" && (
         <Form {...signupForm}>
           <form
@@ -424,6 +454,55 @@ export default function UserAuthForm() {
             </Button>
           </form>
         </Form>
+      )}
+
+      {/* Sign In Form (if user exists and signed up with email/password) */}
+      {isExistingUser && authMethod === "password" && (
+        <Form {...signinForm}>
+          <form
+            onSubmit={signinForm.handleSubmit(onSigninSubmit)}
+            className="space-y-4"
+          >
+            <FormField
+              control={signinForm.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-gray-700 dark:text-gray-200">
+                    Password
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="password"
+                      placeholder="Enter your password"
+                      disabled={loading}
+                      className="border-gray-300 mt-2 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-orange-500 focus:border-orange-500"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage className="text-red-500 dark:text-red-400" />
+                </FormItem>
+              )}
+            />
+            <Button
+              disabled={loading}
+              className="w-full mt-2 bg-orange-500 text-white font-semibold rounded-lg shadow-md hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-700 transition-all duration-200"
+              type="submit"
+            >
+              {loading ? "Signing In..." : "Sign In"}
+            </Button>
+          </form>
+        </Form>
+      )}
+
+      {/* Google Sign-In (if user exists and signed up with OAuth) */}
+      {isExistingUser && authMethod === "oauth" && (
+        <div className="space-y-4">
+          <p className="text-center text-sm text-gray-700 dark:text-gray-200">
+            Please sign in with Google.
+          </p>
+          <GoogleSignInButton />
+        </div>
       )}
 
       {/* Divider and Google Sign-In (Only on Step 1) */}

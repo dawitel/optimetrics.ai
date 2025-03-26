@@ -1,4 +1,3 @@
-// app/page.tsx
 import { auth } from "@/lib/auth";
 import HeroSection from "@/components/landing-page/HeroSection";
 import RatingsSection from "@/components/landing-page/RatingsSection";

@@ -65,6 +65,7 @@ const authConfig = {
               email: credentials.email as string,
               name: credentials.name as string,
               password: hashedPassword,
+              authMethod: "password", // Track authentication method
             },
           });
           return {
@@ -115,6 +116,7 @@ const authConfig = {
             data: {
               email: user.email as string,
               name: user.name || "Unknown",
+              authMethod: "oauth", // Track authentication method
             },
           });
         }

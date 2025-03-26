@@ -22,6 +22,17 @@ enum Currency {
   JPY
 }
 
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AuthProvider {
+  GOOGLE
+  GITHUB
+  CREDENTIALS
+}
+
 enum Interval {
   MONTHLY
   YEARLY
@@ -40,10 +51,24 @@ model User {
   email        String        @unique
   name         String?
   password     String?
+  authMethods  AuthMethod[]
+  status       UserStatus    @default(ACTIVE)
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   roles        Role[]
   Subscription Subscription?
+}
+
+model AuthMethod {
+  id         String       @id @default(uuid())
+  provider   AuthProvider // e.g., GOOGLE, GITHUB, CREDENTIALS
+  providerId String?
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@unique([provider, providerId]) // Ensure unique combination of provider and providerId
 }
 
 model Role {

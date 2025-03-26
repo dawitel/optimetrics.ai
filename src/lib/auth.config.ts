@@ -20,81 +20,54 @@ const authConfig = {
         name: { label: "Name", type: "text", required: false },
       },
       async authorize(credentials) {
-        if (!credentials?.email) {
+        // Type guard for required fields
+        if (!credentials?.email || typeof credentials.email !== "string") {
           throw new Error("Email is required");
         }
 
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email as string },
+          where: { email: credentials.email },
         });
 
-        // OTP-based sign-in for existing users
-        if (credentials?.otp) {
-          if (!user) {
-            throw new Error("User not found");
-          }
-          // Verify OTP (replace with real OTP validation logic)
-          const isValidOtp = credentials.otp === "123456"; // Mocked OTP check
-          if (!isValidOtp) {
-            throw new Error("Invalid OTP");
-          }
-          return {
-            id: user.id,
-            email: user.email,
-            name: user.name,
-          };
+        // OTP-based sign-in
+        if (credentials.otp) {
+          if (!user) throw new Error("User not found");
+          const isValidOtp = credentials.otp === "123456"; // Replace with real OTP validation
+          if (!isValidOtp) throw new Error("Invalid OTP");
+          return { id: user.id, email: user.email, name: user.name };
         }
 
-        if (
-          !credentials?.password ||
-          typeof credentials.password !== "string"
-        ) {
-          throw new Error("Password is required and must be a string");
+        // Check password exists and is string
+        if (!credentials.password || typeof credentials.password !== "string") {
+          throw new Error("Password is required");
         }
 
         // Signup for new users
-        if (credentials?.password && credentials?.name) {
-          if (user) {
-            throw new Error("Email already taken");
-          }
-          // Ensure the password is a string
-          const password = credentials.password.toString();
-          const hashedPassword = await bcrypt.hash(password, 10); // Correct usage
+        if (!user && credentials.name && typeof credentials.name === "string") {
+          const hashedPassword = await bcrypt.hash(credentials.password, 10);
           const newUser = await prisma.user.create({
             data: {
-              email: credentials.email as string,
-              name: credentials.name as string,
+              email: credentials.email,
+              name: credentials.name,
               password: hashedPassword,
-              authMethod: "password", // Track authentication method
+              authMethods: {
+                create: {
+                  provider: "CREDENTIALS",
+                },
+              },
             },
           });
-          return {
-            id: newUser.id,
-            email: newUser.email,
-            name: newUser.name,
-          };
+          return { id: newUser.id, email: newUser.email, name: newUser.name };
         }
 
-        // Existing user with password (legacy support, if needed)
-        if (credentials?.password) {
-          if (!user || !user.password) {
-            throw new Error("Invalid email or password");
-          }
-          // Ensure both passwords are strings
-          const password = credentials.password.toString();
-          const hashedPassword = user.password.toString();
+        // Existing user password login
+        if (user && user.password) {
           const isPasswordValid = await bcrypt.compare(
-            password,
-            hashedPassword,
-          ); // Correct usage
-          if (!isPasswordValid) {
-            throw new Error("Invalid email or password");
-          }
-          return {
-            id: user.id,
-            email: user.email,
-            name: user.name,
-          };
+            credentials.password,
+            user.password,
+          );
+          if (!isPasswordValid) throw new Error("Invalid email or password");
+          return { id: user.id, email: user.email, name: user.name };
         }
 
         throw new Error("Invalid credentials");
@@ -102,22 +75,43 @@ const authConfig = {
     }),
   ],
   pages: {
-    signIn: "/auth/sign-in", // Updated to point to your sign-in page
+    signIn: "/auth/sign-in",
   },
   callbacks: {
     async signIn({ user, account }) {
-      if (account?.provider === "google") {
+      if (account?.provider === "google" && user.email) {
         const existingUser = await prisma.user.findUnique({
-          where: { email: user.email as string },
+          where: { email: user.email },
         });
 
         if (!existingUser) {
           await prisma.user.create({
             data: {
-              email: user.email as string,
+              email: user.email,
               name: user.name || "Unknown",
-              authMethod: "oauth", // Track authentication method
+              authMethods: {
+                create: {
+                  provider: "GOOGLE",
+                  providerId: account.providerAccountId,
+                },
+              },
             },
+          });
+        } else {
+          // Update auth method if it doesn't exist
+          await prisma.authMethod.upsert({
+            where: {
+              provider_providerId: {
+                provider: "GOOGLE",
+                providerId: account.providerAccountId,
+              },
+            },
+            create: {
+              provider: "GOOGLE",
+              providerId: account.providerAccountId,
+              userId: existingUser.id,
+            },
+            update: {},
           });
         }
       }
@@ -130,11 +124,14 @@ const authConfig = {
       return token;
     },
     async session({ session, token }) {
-      if (token?.id && typeof token.id === "string") {
-        session.user.id = token.id;
+      if (token?.id) {
+        session.user.id = token.id as string;
       }
       return session;
     },
+  },
+  session: {
+    strategy: "jwt",
   },
 } satisfies NextAuthConfig;
 

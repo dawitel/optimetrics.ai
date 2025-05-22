@@ -1,8 +1,10 @@
+// src/constants/landing-page.ts
 export const pricingCards = [
   {
     title: "Standard",
     description: "Perfect for trying out AI marketing analysis",
     price: "$0",
+    amount: 0,
     duration: "",
     highlight: "Starter features",
     features: [
@@ -12,16 +14,18 @@ export const pricingCards = [
       "3-day report retention",
       "Email support (10/month)",
     ],
-    priceId: "",
+    planId: "plan_standard",
+    priceId: "price_standard", // Updated to match seeded Price
   },
   {
     title: "Plus",
     description: "For serious marketers & small teams",
     price: "$67",
+    amount: 67,
     duration: "month",
     highlight: "Everything in Standard, plus",
     features: [
-      "all features in the standard package",
+      "All features in the Standard package",
       "50 website analyses/month",
       "Advanced visual reports",
       "Image content analysis",
@@ -30,16 +34,18 @@ export const pricingCards = [
       "1-year data retention",
       "Priority email support (50/month)",
     ],
+    planId: "plan_plus",
     priceId: "price_1OYxkqFj9oKEERu1NbKUxXxN",
   },
   {
     title: "Ultimate",
     description: "Complete AI-powered marketing suite",
     price: "$97",
+    amount: 97,
     duration: "month",
-    highlight: "Full capabilities including",
+    highlight: "Everything in Plus, plus",
     features: [
-      "all features in the plus package",
+      "All features in the Plus package",
       "Unlimited website analyses",
       "Video & layout analysis",
       "Competitor benchmarking",
@@ -50,6 +56,7 @@ export const pricingCards = [
       "API access & webhooks",
       "24/7 priority support",
     ],
+    planId: "plan_ultimate",
     priceId: "price_1OYxkqFj9oKEERu1KfJGWxgN",
   },
 ];

@@ -1,166 +1,188 @@
-'use client';
+// src/features/profile/components/profile-create-form.tsx
+"use client";
+
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
-  AccordionTrigger
-} from '@/components/ui/accordion';
-import { Button } from '@/components/ui/button';
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
   FormField,
   FormItem,
   FormLabel,
-  FormMessage
-} from '@/components/ui/form';
-import { Heading } from '@/components/ui/heading';
-import { Input } from '@/components/ui/input';
+  FormMessage,
+} from "@/components/ui/form";
+import { Heading } from "@/components/ui/heading";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue
-} from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
-import { profileSchema, type ProfileFormValues } from '../utils/form-schema';
-import { cn } from '@/lib/utils';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertTriangleIcon, Trash, Trash2Icon } from 'lucide-react';
-import { useParams, useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { SubmitHandler, useFieldArray, useForm } from 'react-hook-form';
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { profileSchema, type ProfileFormValues } from "../utils/form-schema";
+import { cn } from "@/lib/utils";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { SubmitHandler, useForm } from "react-hook-form";
+import {
+  createOrUpdateProfile,
+  getCountries,
+  getCities,
+} from "@/actions/profile";
+import { toast } from "sonner";
 
 interface ProfileFormType {
   initialData: any | null;
-  categories: any;
 }
-const ProfileCreateForm: React.FC<ProfileFormType> = ({
-  initialData,
-  categories
-}) => {
-  const params = useParams();
+
+const ProfileCreateForm: React.FC<ProfileFormType> = ({ initialData }) => {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const session = await getSession();
+
+  const searchParams = useSearchParams();
+  const isEditMode = searchParams.get("edit") === "true";
   const [loading, setLoading] = useState(false);
-  const [imgLoading, setImgLoading] = useState(false);
-  const title = initialData ? 'Edit product' : 'Create Your Profile';
-  const description = initialData
-    ? 'Edit a product.'
-    : 'To create your resume, we first need some basic information about you.';
-  const toastMessage = initialData ? 'Product updated.' : 'Product created.';
-  const action = initialData ? 'Save changes' : 'Create';
+  const [countries, setCountries] = useState<{ id: string; name: string }[]>(
+    [],
+  );
+  const [cities, setCities] = useState<{ id: string; name: string }[]>([]);
+  const [selectedCountry, setSelectedCountry] = useState<string | undefined>(
+    initialData?.countryId,
+  );
   const [previousStep, setPreviousStep] = useState(0);
   const [currentStep, setCurrentStep] = useState(0);
-  const [data, setData] = useState({});
-  const delta = currentStep - previousStep;
 
-  const defaultValues = {
-    jobs: [
-      {
-        jobtitle: '',
-        employer: '',
-        startdate: '',
-        enddate: '',
-        jobcountry: '',
-        jobcity: ''
+  const title =
+    initialData && !isEditMode
+      ? "View Profile"
+      : initialData
+        ? "Edit Profile"
+        : "Create Your Profile";
+  const description =
+    initialData && !isEditMode
+      ? "View your profile details."
+      : initialData
+        ? "Update your profile information."
+        : "To create your profile, we first need some basic information about you.";
+  const action = initialData ? "Save Changes" : "Create Profile";
+
+  const defaultValues: ProfileFormValues = initialData
+    ? {
+        firstName: initialData.firstName || "",
+        lastName: initialData.lastName || "",
+        email: initialData.email || "",
+        contactNumber: initialData.contactNumber || "",
+        countryId: initialData.countryId || "",
+        cityId: initialData.cityId || "",
+        notificationPreference: initialData.notificationPreference || "EMAIL",
+        languagePreference: initialData.languagePreference || "EN",
       }
-    ]
-  };
+    : {
+        firstName: "",
+        lastName: "",
+        email: "",
+        contactNumber: "",
+        countryId: "",
+        cityId: "",
+        notificationPreference: "EMAIL",
+        languagePreference: "EN",
+      };
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues,
-    mode: 'onChange'
+    mode: "onChange",
   });
 
-  const {
-    control,
-    formState: { errors }
-  } = form;
-
-  const { append, remove, fields } = useFieldArray({
-    control,
-    name: 'jobs'
-  });
-
-  const onSubmit = async (data: ProfileFormValues) => {
-    try {
-      setLoading(true);
-      if (initialData) {
-        // await axios.post(`/api/products/edit-product/${initialData._id}`, data);
+  // Fetch countries
+  useEffect(() => {
+    const fetchCountries = async () => {
+      const result = await getCountries();
+      if (result.success) {
+        setCountries(result.data);
       } else {
-        // const res = await axios.post(`/api/products/create-product`, data);
-        // console.log("product", res);
+        toast.error(result.error);
       }
-      router.refresh();
-      router.push(`/dashboard/products`);
-    } catch (error: any) {
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+    fetchCountries();
+  }, []);
 
-  const onDelete = async () => {
+  // Fetch cities when country changes
+  useEffect(() => {
+    const fetchCities = async () => {
+      if (selectedCountry) {
+        const result = await getCities(selectedCountry);
+        if (result.success) {
+          setCities(result.data);
+        } else {
+          toast.error(result.error);
+        }
+      } else {
+        setCities([]);
+      }
+    };
+    fetchCities();
+  }, [selectedCountry]);
+
+  const onSubmit: SubmitHandler<ProfileFormValues> = async (data) => {
     try {
       setLoading(true);
-      //   await axios.delete(`/api/${params.storeId}/products/${params.productId}`);
-      router.refresh();
-      router.push(`/${params.storeId}/products`);
-    } catch (error: any) {
+      const result = await createOrUpdateProfile(data);
+      if (result.success) {
+        toast.success(initialData ? "Profile updated." : "Profile created.");
+        router.push("/dashboard/profile");
+      } else {
+        toast.error(result.error);
+      }
+    } catch (error) {
+      toast.error("An unexpected error occurred.");
     } finally {
       setLoading(false);
-      setOpen(false);
     }
-  };
-
-  const processForm: SubmitHandler<ProfileFormValues> = (data) => {
-    console.log('data ==>', data);
-    setData(data);
-    // api call and reset
-    // form.reset();
   };
 
   type FieldName = keyof ProfileFormValues;
 
   const steps = [
     {
-      id: 'Step 1',
-      name: 'Personal Information',
-      fields: ['firstname', 'lastname', 'email', 'contactno', 'country', 'city']
+      id: "Step 1",
+      name: "Personal Information",
+      fields: [
+        "firstName",
+        "lastName",
+        "email",
+        "contactNumber",
+        "countryId",
+        "cityId",
+      ],
     },
     {
-      id: 'Step 2',
-      name: 'Professional Informations',
-      // fields are mapping and flattening for the error to be trigger  for the dynamic fields
-      fields: fields
-        ?.map((_, index) => [
-          `jobs.${index}.jobtitle`,
-          `jobs.${index}.employer`,
-          `jobs.${index}.startdate`,
-          `jobs.${index}.enddate`,
-          `jobs.${index}.jobcountry`,
-          `jobs.${index}.jobcity`
-          // Add other field names as needed
-        ])
-        .flat()
+      id: "Step 2",
+      name: "Preferences",
+      fields: ["notificationPreference", "languagePreference"],
     },
-    { id: 'Step 3', name: 'Complete' }
+    { id: "Step 3", name: "Complete" },
   ];
 
   const next = async () => {
     const fields = steps[currentStep].fields;
-
     const output = await form.trigger(fields as FieldName[], {
-      shouldFocus: true
+      shouldFocus: true,
     });
 
     if (!output) return;
 
     if (currentStep < steps.length - 1) {
       if (currentStep === steps.length - 2) {
-        await form.handleSubmit(processForm)();
+        await form.handleSubmit(onSubmit)();
       }
       setPreviousStep(currentStep);
       setCurrentStep((step) => step + 1);
@@ -174,52 +196,39 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({
     }
   };
 
-  const countries = [{ id: 'wow', name: 'india' }];
-  const cities = [{ id: '2', name: 'kerala' }];
-
   return (
     <>
-      <div className='flex items-center justify-between'>
+      <div className="flex items-center justify-between">
         <Heading title={title} description={description} />
-        {initialData && (
-          <Button
-            disabled={loading}
-            variant='destructive'
-            size='sm'
-            onClick={() => setOpen(true)}
-          >
-            <Trash className='h-4 w-4' />
-          </Button>
-        )}
       </div>
       <Separator />
       <div>
-        <ul className='flex gap-4'>
+        <ul className="flex gap-4">
           {steps.map((step, index) => (
-            <li key={step.name} className='md:flex-1'>
+            <li key={step.name} className="md:flex-1">
               {currentStep > index ? (
-                <div className='group flex w-full flex-col border-l-4 border-sky-600 py-2 pl-4 transition-colors md:border-t-4 md:border-l-0 md:pt-4 md:pb-0 md:pl-0'>
-                  <span className='text-sm font-medium text-sky-600 transition-colors'>
+                <div className="group flex w-full flex-col border-l-4 border-sky-600 py-2 pl-4 transition-colors md:border-t-4 md:border-l-0 md:pt-4 md:pb-0 md:pl-0">
+                  <span className="text-sm font-medium text-sky-600 transition-colors">
                     {step.id}
                   </span>
-                  <span className='text-sm font-medium'>{step.name}</span>
+                  <span className="text-sm font-medium">{step.name}</span>
                 </div>
               ) : currentStep === index ? (
                 <div
-                  className='flex w-full flex-col border-l-4 border-sky-600 py-2 pl-4 md:border-t-4 md:border-l-0 md:pt-4 md:pb-0 md:pl-0'
-                  aria-current='step'
+                  className="flex w-full flex-col border-l-4 border-sky-600 py-2 pl-4 md:border-t-4 md:border-l-0 md:pt-4 md:pb-0 md:pl-0"
+                  aria-current="step"
                 >
-                  <span className='text-sm font-medium text-sky-600'>
+                  <span className="text-sm font-medium text-sky-600">
                     {step.id}
                   </span>
-                  <span className='text-sm font-medium'>{step.name}</span>
+                  <span className="text-sm font-medium">{step.name}</span>
                 </div>
               ) : (
-                <div className='group flex h-full w-full flex-col border-l-4 border-gray-200 py-2 pl-4 transition-colors md:border-t-4 md:border-l-0 md:pt-4 md:pb-0 md:pl-0'>
-                  <span className='text-sm font-medium text-gray-500 transition-colors'>
+                <div className="group flex h-full w-full flex-col border-l-4 border-gray-200 py-2 pl-4 transition-colors md:border-t-4 md:border-l-0 md:pt-4 md:pb-0 md:pl-0">
+                  <span className="text-sm font-medium text-gray-500 transition-colors">
                     {step.id}
                   </span>
-                  <span className='text-sm font-medium'>{step.name}</span>
+                  <span className="text-sm font-medium">{step.name}</span>
                 </div>
               )}
             </li>
@@ -229,28 +238,22 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({
       <Separator />
       <Form {...form}>
         <form
-          onSubmit={form.handleSubmit(processForm)}
-          className='w-full space-y-8'
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="w-full space-y-8"
         >
-          <div
-            className={cn(
-              currentStep === 1
-                ? 'w-full md:inline-block'
-                : 'gap-8 md:grid md:grid-cols-3'
-            )}
-          >
+          <div className={cn("gap-8 md:grid md:grid-cols-3")}>
             {currentStep === 0 && (
               <>
                 <FormField
                   control={form.control}
-                  name='firstname'
+                  name="firstName"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>First Name</FormLabel>
                       <FormControl>
                         <Input
                           disabled={loading}
-                          placeholder='John'
+                          placeholder="John"
                           {...field}
                         />
                       </FormControl>
@@ -260,14 +263,14 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({
                 />
                 <FormField
                   control={form.control}
-                  name='lastname'
+                  name="lastName"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Last Name</FormLabel>
                       <FormControl>
                         <Input
                           disabled={loading}
-                          placeholder='Doe'
+                          placeholder="Doe"
                           {...field}
                         />
                       </FormControl>
@@ -277,14 +280,14 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({
                 />
                 <FormField
                   control={form.control}
-                  name='email'
+                  name="email"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Email</FormLabel>
                       <FormControl>
                         <Input
                           disabled={loading}
-                          placeholder='johndoe@gmail.com'
+                          placeholder="johndoe@gmail.com"
                           {...field}
                         />
                       </FormControl>
@@ -294,14 +297,14 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({
                 />
                 <FormField
                   control={form.control}
-                  name='contactno'
+                  name="contactNumber"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Contact Number</FormLabel>
                       <FormControl>
                         <Input
-                          type='number'
-                          placeholder='Enter you contact number'
+                          type="tel"
+                          placeholder="Enter your contact number"
                           disabled={loading}
                           {...field}
                         />
@@ -312,26 +315,26 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({
                 />
                 <FormField
                   control={form.control}
-                  name='country'
+                  name="countryId"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Country</FormLabel>
                       <Select
                         disabled={loading}
-                        onValueChange={field.onChange}
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          setSelectedCountry(value);
+                          form.setValue("cityId", ""); // Reset city when country changes
+                        }}
                         value={field.value}
                         defaultValue={field.value}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue
-                              defaultValue={field.value}
-                              placeholder='Select a country'
-                            />
+                            <SelectValue placeholder="Select a country" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {/* @ts-ignore  */}
                           {countries.map((country) => (
                             <SelectItem key={country.id} value={country.id}>
                               {country.name}
@@ -345,26 +348,22 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({
                 />
                 <FormField
                   control={form.control}
-                  name='city'
+                  name="cityId"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>City</FormLabel>
                       <Select
-                        disabled={loading}
+                        disabled={loading || !selectedCountry}
                         onValueChange={field.onChange}
                         value={field.value}
                         defaultValue={field.value}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue
-                              defaultValue={field.value}
-                              placeholder='Select a city'
-                            />
+                            <SelectValue placeholder="Select a city" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {/* @ts-ignore  */}
                           {cities.map((city) => (
                             <SelectItem key={city.id} value={city.id}>
                               {city.name}
@@ -380,261 +379,122 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({
             )}
             {currentStep === 1 && (
               <>
-                {fields?.map((field, index) => (
-                  <Accordion
-                    type='single'
-                    collapsible
-                    defaultValue='item-1'
-                    key={field.id}
-                  >
-                    <AccordionItem value='item-1'>
-                      <AccordionTrigger
-                        className={cn(
-                          'relative no-underline! [&[data-state=closed]>button]:hidden [&[data-state=open]>.alert]:hidden',
-                          errors?.jobs?.[index] && 'text-red-700'
-                        )}
+                <FormField
+                  control={form.control}
+                  name="notificationPreference"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Notification Preference</FormLabel>
+                      <Select
+                        disabled={loading}
+                        onValueChange={field.onChange}
+                        value={field.value}
+                        defaultValue={field.value}
                       >
-                        {`Work Experience ${index + 1}`}
-
-                        <Button
-                          variant='outline'
-                          size='icon'
-                          className='absolute right-8'
-                          onClick={() => remove(index)}
-                        >
-                          <Trash2Icon className='h-4 w-4' />
-                        </Button>
-                        {errors?.jobs?.[index] && (
-                          <span className='alert absolute right-8'>
-                            <AlertTriangleIcon className='h-4 w-4 text-red-700' />
-                          </span>
-                        )}
-                      </AccordionTrigger>
-                      <AccordionContent>
-                        <div
-                          className={cn(
-                            'relative mb-4 gap-8 rounded-md border p-4 md:grid md:grid-cols-3'
-                          )}
-                        >
-                          <FormField
-                            control={form.control}
-                            name={`jobs.${index}.jobtitle`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Job title</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type='text'
-                                    disabled={loading}
-                                    {...field}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`jobs.${index}.employer`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Employer</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type='text'
-                                    disabled={loading}
-                                    {...field}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`jobs.${index}.startdate`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Start date</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type='date'
-                                    disabled={loading}
-                                    {...field}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`jobs.${index}.enddate`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>End date</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type='date'
-                                    disabled={loading}
-                                    {...field}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`jobs.${index}.jobcountry`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Job country</FormLabel>
-                                <Select
-                                  disabled={loading}
-                                  onValueChange={field.onChange}
-                                  value={field.value}
-                                  defaultValue={field.value}
-                                >
-                                  <FormControl>
-                                    <SelectTrigger>
-                                      <SelectValue
-                                        defaultValue={field.value}
-                                        placeholder='Select your job country'
-                                      />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {countries.map((country) => (
-                                      <SelectItem
-                                        key={country.id}
-                                        value={country.id}
-                                      >
-                                        {country.name}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`jobs.${index}.jobcity`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Job city</FormLabel>
-                                <Select
-                                  disabled={loading}
-                                  onValueChange={field.onChange}
-                                  value={field.value}
-                                  defaultValue={field.value}
-                                >
-                                  <FormControl>
-                                    <SelectTrigger>
-                                      <SelectValue
-                                        defaultValue={field.value}
-                                        placeholder='Select your job city'
-                                      />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {cities.map((city) => (
-                                      <SelectItem key={city.id} value={city.id}>
-                                        {city.name}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                      </AccordionContent>
-                    </AccordionItem>
-                  </Accordion>
-                ))}
-
-                <div className='mt-4 flex justify-center'>
-                  <Button
-                    type='button'
-                    className='flex justify-center'
-                    size={'lg'}
-                    onClick={() =>
-                      append({
-                        jobtitle: '',
-                        employer: '',
-                        startdate: '',
-                        enddate: '',
-                        jobcountry: '',
-                        jobcity: ''
-                      })
-                    }
-                  >
-                    Add More
-                  </Button>
-                </div>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a preference" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="EMAIL">Email</SelectItem>
+                          <SelectItem value="SMS">SMS</SelectItem>
+                          <SelectItem value="NONE">None</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="languagePreference"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Language Preference</FormLabel>
+                      <Select
+                        disabled={loading}
+                        onValueChange={field.onChange}
+                        value={field.value}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a language" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="EN">English</SelectItem>
+                          <SelectItem value="ES">Spanish</SelectItem>
+                          <SelectItem value="FR">French</SelectItem>
+                          <SelectItem value="DE">German</SelectItem>
+                          <SelectItem value="ZH">Chinese</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </>
             )}
             {currentStep === 2 && (
               <div>
-                <h1>Completed</h1>
-                <pre className='whitespace-pre-wrap'>
-                  {JSON.stringify(data)}
-                </pre>
+                <h1>Profile Completed</h1>
+                <p>
+                  Your profile has been {initialData ? "updated" : "created"}{" "}
+                  successfully.
+                </p>
               </div>
             )}
           </div>
-
-          {/* <Button disabled={loading} className="ml-auto" type="submit">
-            {action}
-          </Button> */}
+          {currentStep < steps.length - 1 && (
+            <Button disabled={loading} className="ml-auto" type="submit">
+              {action}
+            </Button>
+          )}
         </form>
       </Form>
-      {/* Navigation */}
-      <div className='mt-8 pt-5'>
-        <div className='flex justify-between'>
+      <div className="mt-8 pt-5">
+        <div className="flex justify-between">
           <button
-            type='button'
+            type="button"
             onClick={prev}
             disabled={currentStep === 0}
-            className='rounded bg-white px-2 py-1 text-sm font-semibold text-sky-900 ring-1 shadow-xs ring-sky-300 ring-inset hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50'
+            className="rounded bg-white px-2 py-1 text-sm font-semibold text-sky-900 ring-1 shadow-xs ring-sky-300 ring-inset hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <svg
-              xmlns='http://www.w3.org/2000/svg'
-              fill='none'
-              viewBox='0 0 24 24'
-              strokeWidth='1.5'
-              stroke='currentColor'
-              className='h-6 w-6'
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth="1.5"
+              stroke="currentColor"
+              className="h-6 w-6"
             >
               <path
-                strokeLinecap='round'
-                strokeLinejoin='round'
-                d='M15.75 19.5L8.25 12l7.5-7.5'
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15.75 19.5L8.25 12l7.5-7.5"
               />
             </svg>
           </button>
           <button
-            type='button'
+            type="button"
             onClick={next}
             disabled={currentStep === steps.length - 1}
-            className='rounded bg-white px-2 py-1 text-sm font-semibold text-sky-900 ring-1 shadow-xs ring-sky-300 ring-inset hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50'
+            className="rounded bg-white px-2 py-1 text-sm font-semibold text-sky-900 ring-1 shadow-xs ring-sky-300 ring-inset hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <svg
-              xmlns='http://www.w3.org/2000/svg'
-              fill='none'
-              viewBox='0 0 24 24'
-              strokeWidth='1.5'
-              stroke='currentColor'
-              className='h-6 w-6'
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth="1.5"
+              stroke="currentColor"
+              className="h-6 w-6"
             >
               <path
-                strokeLinecap='round'
-                strokeLinejoin='round'
-                d='M8.25 4.5l7.5 7.5-7.5 7.5'
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M8.25 4.5l7.5 7.5-7.5 7.5"
               />
             </svg>
           </button>

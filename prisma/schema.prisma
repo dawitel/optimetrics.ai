@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgres"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -20,6 +20,7 @@ enum Currency {
   GBP
   INR
   JPY
+  ETB
 }
 
 enum UserStatus {
@@ -44,6 +45,22 @@ enum SubscriptionStatus {
   PAST_DUE
   CANCELED
   UNPAID
+  INACTIVE
+}
+
+enum NotificationPreference {
+  EMAIL
+  SMS
+  NONE
+}
+
+enum LanguagePreference {
+  EN
+  ES
+  FR
+  DE
+  ZH
+  AM
 }
 
 model User {
@@ -51,24 +68,67 @@ model User {
   email        String        @unique
   name         String?
   password     String?
+  totpSecret   String?
+  twoFAEnabled Boolean       @default(false)
+  backupCodes  Json          @default("[]") // Changed to Json to store array of hashed codes
   authMethods  AuthMethod[]
   status       UserStatus    @default(ACTIVE)
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   roles        Role[]
   Subscription Subscription?
+  profile      Profile?
+}
+
+model Profile {
+  id                    String                 @id @default(uuid())
+  userId                String                 @unique
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName             String
+  lastName              String
+  email                 String
+  contactNumber         String?
+  countryId             String?
+  cityId                String?
+  country               Country?               @relation(fields: [countryId], references: [id])
+  city                  City?                  @relation(fields: [cityId], references: [id])
+  notificationPreference NotificationPreference @default(EMAIL)
+  languagePreference     LanguagePreference     @default(EN)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+}
+
+model Country {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  cities    City[]
+  profiles  Profile[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model City {
+  id          String    @id @default(cuid())
+  name        String
+  countryId   String
+  country     Country   @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  profiles    Profile[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([name, countryId])
 }
 
 model AuthMethod {
   id         String       @id @default(uuid())
-  provider   AuthProvider // e.g., GOOGLE, GITHUB, CREDENTIALS
+  provider   AuthProvider
   providerId String?
   userId     String
   user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
 
-  @@unique([provider, providerId]) // Ensure unique combination of provider and providerId
+  @@unique([provider, providerId])
 }
 
 model Role {
@@ -130,7 +190,7 @@ model Subscription {
   currentPeriodStart Int
   currentPeriodEnd   Int
   cancelAtPeriodEnd  Boolean            @default(false)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  billingInfo        Json?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 }

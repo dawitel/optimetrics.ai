@@ -1,4 +1,3 @@
-// app/auth/sign-in/user-auth-form.tsx
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -13,9 +12,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { signIn } from "next-auth/react";
+import { signIn, getSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -23,13 +22,8 @@ import GoogleSignInButton from "./google-auth-button";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-// Step-specific schemas
 const emailSchema = z.object({
   email: z.string().email({ message: "Enter a valid email address" }),
-});
-
-const otpSchema = z.object({
-  otp: z.string().min(6, { message: "OTP must be 6 digits" }).max(6),
 });
 
 const signupSchema = z
@@ -55,31 +49,32 @@ const signinSchema = z.object({
 });
 
 type EmailFormValue = z.infer<typeof emailSchema>;
-type OTPFormValue = z.infer<typeof otpSchema>;
 type SignupFormValue = z.infer<typeof signupSchema>;
 type SigninFormValue = z.infer<typeof signinSchema>;
 
 export default function UserAuthForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl");
-  const [step, setStep] = useState<"email" | "otp" | "signup">("email");
+  const [step, setStep] = useState<"email" | "signup" | "signin">("email");
   const [email, setEmail] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
   const [isExistingUser, setIsExistingUser] = useState(false);
   const [authMethod, setAuthMethod] = useState<"oauth" | "password" | null>(
     null,
   );
+  const [twoFAEnabled, setTwoFAEnabled] = useState(false);
   const [loading, startTransition] = useTransition();
 
-  // Forms for each step
+  useEffect(() => {
+    const debugSession = async () => {
+      const session = await getSession();
+      console.log("Client-side session on UserAuthForm mount:", session);
+    };
+    debugSession();
+  }, []);
+
   const emailForm = useForm<EmailFormValue>({
     resolver: zodResolver(emailSchema),
     defaultValues: { email: "" },
-  });
-
-  const otpForm = useForm<OTPFormValue>({
-    resolver: zodResolver(otpSchema),
-    defaultValues: { otp: "" },
   });
 
   const signupForm = useForm<SignupFormValue>({
@@ -97,45 +92,32 @@ export default function UserAuthForm() {
     defaultValues: { password: "" },
   });
 
-  // Step 1: Check email and determine authentication method
   const onEmailSubmit = async (data: EmailFormValue) => {
     startTransition(async () => {
       try {
-        // Check if email exists and the authentication method
         const response = await fetch("/api/auth/check-email", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: data.email }),
         });
 
-        const { exists, method } = await response.json();
+        const { exists, method, twoFAEnabled } = await response.json();
         setIsExistingUser(exists);
         setAuthMethod(method);
+        setTwoFAEnabled(twoFAEnabled || false);
+        setEmail(data.email);
 
         if (exists) {
           if (method === "oauth") {
-            // If user signed up with OAuth, prompt them to sign in with Google
             toast.info("Please sign in with Google.");
             return;
           } else if (method === "password") {
-            // If user signed up with email/password, show the sign-in form
-            setEmail(data.email);
+            setStep("signin");
             return;
           }
         } else {
-          // Send OTP for new users
-          const otpResponse = await fetch("/api/auth/send-otp", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: data.email }),
-          });
-
-          if (!otpResponse.ok) throw new Error("Failed to send OTP");
-
-          setEmail(data.email);
-          setOtpSent(true);
-          setStep("otp");
-          toast.success(`OTP sent to ${data.email}!`);
+          setStep("signup");
+          toast.info("Please complete your signup.");
         }
       } catch (error) {
         toast.error("Failed to process email. Please try again.");
@@ -143,63 +125,42 @@ export default function UserAuthForm() {
     });
   };
 
-  // Step 2: Verify OTP
-  const onOtpSubmit = async (data: OTPFormValue) => {
-    startTransition(async () => {
-      try {
-        const response = await fetch("/api/auth/verify-otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, otp: data.otp }),
-        });
-
-        if (!response.ok) throw new Error("Invalid OTP");
-
-        // Proceed to signup step for new users
-        setStep("signup");
-        toast.success("OTP verified! Please complete your signup.");
-      } catch (error) {
-        toast.error("Invalid OTP. Please try again.");
-      }
-    });
-  };
-
-  // Step 3: Sign Up
   const onSignupSubmit = async (data: SignupFormValue) => {
     startTransition(async () => {
       const result = await signIn("credentials", {
         email,
         password: data.password,
         name: data.name,
-        callbackUrl: callbackUrl ?? "/dashboard",
+        callbackUrl: "/pricing",
         redirect: false,
       });
 
       if (result?.error) {
-        toast.error("Sign-up failed. Please try again.");
+        toast.error("Sign-up failed: " + result.error);
       } else {
         toast.success("Signed up successfully!");
-        window.location.href = callbackUrl ?? "/dashboard";
+        window.location.href = "/pricing";
       }
     });
   };
 
-  // Sign In
   const onSigninSubmit = async (data: SigninFormValue) => {
     startTransition(async () => {
       try {
         const result = await signIn("credentials", {
           email,
           password: data.password,
-          callbackUrl: callbackUrl ?? "/dashboard",
+          callbackUrl: twoFAEnabled ? "/auth/verify-2fa" : "/dashboard",
           redirect: false,
         });
 
         if (result?.error) {
-          toast.error("Sign-in failed. Please try again.");
+          toast.error("Sign-in failed: " + result.error);
         } else {
           toast.success("Signed in successfully!");
-          window.location.href = callbackUrl ?? "/dashboard";
+          window.location.href = twoFAEnabled
+            ? "/auth/verify-2fa"
+            : "/dashboard";
         }
       } catch (error) {
         toast.error("Invalid credentials. Please try again.");
@@ -207,16 +168,14 @@ export default function UserAuthForm() {
     });
   };
 
-  // Step Indicator
   const steps = [
     { id: "email", label: "Email" },
-    { id: "otp", label: "OTP" },
     { id: "signup", label: "Sign Up" },
+    { id: "signin", label: "Sign In" },
   ];
 
   return (
     <div className="w-full space-y-6">
-      {/* Step Indicator */}
       <div className="flex justify-center gap-4 mb-6">
         {steps.map((s, idx) => (
           <div key={s.id} className="flex items-center gap-2">
@@ -251,7 +210,6 @@ export default function UserAuthForm() {
         ))}
       </div>
 
-      {/* Step 1: Email */}
       {step === "email" && (
         <Form {...emailForm}>
           <form
@@ -281,68 +239,15 @@ export default function UserAuthForm() {
             />
             <Button
               disabled={loading}
-              className="w-full mt-2 bg-orange-500 text-white font-semibold rounded-lg shadow-md hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-700 transition-all duration-200"
+              className="w-full mt-2 bg-orange-500 text-white font-semibold rounded-lg shadow-md hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-700"
               type="submit"
             >
               {loading ? "Checking..." : "Continue with Email"}
             </Button>
           </form>
-          {otpSent && (
-            <p className="text-center text-sm text-muted-foreground mt-2">
-              Didn’t receive OTP?{" "}
-              <button
-                onClick={() => emailForm.handleSubmit(onEmailSubmit)()}
-                className="text-orange-500 dark:text-orange-400 hover:underline"
-                disabled={loading}
-              >
-                Resend
-              </button>
-            </p>
-          )}
         </Form>
       )}
 
-      {/* Step 2: OTP */}
-      {step === "otp" && (
-        <Form {...otpForm}>
-          <form
-            onSubmit={otpForm.handleSubmit(onOtpSubmit)}
-            className="space-y-4"
-          >
-            <FormField
-              control={otpForm.control}
-              name="otp"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-gray-700 dark:text-gray-200">
-                    Enter OTP
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      type="text"
-                      placeholder="Enter 6-digit OTP"
-                      disabled={loading}
-                      className="border-gray-300 mt-2 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-orange-500 focus:border-orange-500"
-                      maxLength={6}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage className="text-red-500 dark:text-red-400" />
-                </FormItem>
-              )}
-            />
-            <Button
-              disabled={loading}
-              className="w-full mt-2 bg-orange-500 text-white font-semibold rounded-lg shadow-md hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-700 transition-all duration-200"
-              type="submit"
-            >
-              {loading ? "Verifying..." : "Verify OTP"}
-            </Button>
-          </form>
-        </Form>
-      )}
-
-      {/* Step 3: Sign Up */}
       {step === "signup" && (
         <Form {...signupForm}>
           <form
@@ -416,7 +321,7 @@ export default function UserAuthForm() {
               control={signupForm.control}
               name="agreeToTerms"
               render={({ field }) => (
-                <FormItem className="flex items-center mt-3  gap-2">
+                <FormItem className="flex items-center mt-3 gap-2">
                   <FormControl>
                     <Checkbox
                       checked={field.value}
@@ -447,7 +352,7 @@ export default function UserAuthForm() {
             />
             <Button
               disabled={loading}
-              className="w-full bg-orange-500 text-white font-semibold rounded-lg shadow-md hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-700 transition-all duration-200"
+              className="w-full bg-orange-500 text-white font-semibold rounded-lg shadow-md hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-700"
               type="submit"
             >
               {loading ? "Signing Up..." : "Sign Up"}
@@ -456,8 +361,7 @@ export default function UserAuthForm() {
         </Form>
       )}
 
-      {/* Sign In Form (if user exists and signed up with email/password) */}
-      {isExistingUser && authMethod === "password" && (
+      {step === "signin" && (
         <Form {...signinForm}>
           <form
             onSubmit={signinForm.handleSubmit(onSigninSubmit)}
@@ -486,7 +390,7 @@ export default function UserAuthForm() {
             />
             <Button
               disabled={loading}
-              className="w-full mt-2 bg-orange-500 text-white font-semibold rounded-lg shadow-md hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-700 transition-all duration-200"
+              className="w-full mt-2 bg-orange-500 text-white font-semibold rounded-lg shadow-md hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-700"
               type="submit"
             >
               {loading ? "Signing In..." : "Sign In"}
@@ -495,7 +399,6 @@ export default function UserAuthForm() {
         </Form>
       )}
 
-      {/* Google Sign-In (if user exists and signed up with OAuth) */}
       {isExistingUser && authMethod === "oauth" && (
         <div className="space-y-4">
           <p className="text-center text-sm text-gray-700 dark:text-gray-200">
@@ -505,7 +408,6 @@ export default function UserAuthForm() {
         </div>
       )}
 
-      {/* Divider and Google Sign-In (Only on Step 1) */}
       {step === "email" && (
         <>
           <div className="relative">

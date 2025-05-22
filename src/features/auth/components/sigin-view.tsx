@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Sign in to access your AI-powered marketing site analysis.",
 };
 
-export default function SignInViewPage({ stars }: { stars: number }) {
+export default function SignInViewPage() {
   return (
     <div className="relative min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 transition-colors duration-300 md:grid lg:grid-cols-2 lg:px-0">
       {/* Left Panel (Hidden on Mobile) */}
@@ -29,7 +29,7 @@ export default function SignInViewPage({ stars }: { stars: number }) {
               “OptimetricsAI transformed how I analyze my marketing site’s
               performance—fast, actionable insights!”
             </p>
-            <footer className="text-sm">Jane Doe, Marketing Lead</footer>
+            <footer className="text-sm">Jesika, Marketing Lead</footer>
           </blockquote>
         </div>
       </div>

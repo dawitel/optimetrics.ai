@@ -3,10 +3,9 @@ import SignInViewPage from "@/features/auth/components/sigin-view";
 
 export const metadata: Metadata = {
   title: "Authentication | Sign In",
-  description: "Sign In page for authentication.",
+  description: "Sign In to Optimetrics.ai",
 };
 
 export default async function Page() {
-  let stars = 3000; // Default value
-  return <SignInViewPage stars={stars} />;
+  return <SignInViewPage />;
 }

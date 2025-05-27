@@ -158,8 +158,8 @@ export async function initiatePlanSubscription({
           Authorization: `Bearer ${chapaSecretKey}`,
         },
         body: JSON.stringify({
-          amount: amount.toString(), // Convert cents to dollars for Chapa
-          currency: "ETB", // Match Price.currency
+          amount: amount.toString(),
+          currency: "ETB",
           email: session.user.email,
           tx_ref: txRef,
           callback_url: `${baseUrl}/api/chapa/webhook`,

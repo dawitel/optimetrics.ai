@@ -120,8 +120,8 @@ export default function TwoFASetupForm({ email }: TwoFASetupFormProps) {
               src={qrCodeUrl}
               alt="2FA QR Code"
               className="max-w-[200px] mx-auto"
-              height={100}
-              width={100}
+              height={300}
+              width={300}
             />
             <p className="text-sm text-gray-700 dark:text-gray-200 mt-2">
               Or enter this code manually: <code>{secret}</code>

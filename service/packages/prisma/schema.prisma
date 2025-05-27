@@ -1,0 +1,319 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccessLevel {
+  READ
+  WRITE
+  DELETE
+  MANAGE
+}
+
+enum Currency {
+  USD
+  EUR
+  GBP
+  INR
+  JPY
+  ETB
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AuthProvider {
+  GOOGLE
+  GITHUB
+  CREDENTIALS
+}
+
+enum Interval {
+  MONTHLY
+  YEARLY
+}
+
+enum TaskStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  RETRY
+}
+
+enum TaskType {
+  SEO_SCRAPE
+  REVIEW_SCRAPE
+}
+
+enum ReviewSource {
+  TRUSTPILOT
+  GOOGLE
+  OTHER
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELED
+  UNPAID
+  INACTIVE
+}
+
+enum NotificationPreference {
+  EMAIL
+  SMS
+  NONE
+}
+
+enum LanguagePreference {
+  EN
+  ES
+  FR
+  DE
+  ZH
+  AM
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  name         String?
+  password     String?
+  totpSecret   String?
+  twoFAEnabled Boolean       @default(false)
+  backupCodes  Json          @default("[]")
+  authMethods  AuthMethod[]
+  status       UserStatus    @default(ACTIVE)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  roles        Role[]
+  Subscription Subscription?
+  profile      Profile?
+  projects     Project[]
+  seoReports   SeoReport[]
+}
+
+model Profile {
+  id                     String                 @id @default(uuid())
+  userId                 String                 @unique
+  user                   User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName              String
+  lastName               String
+  email                  String
+  contactNumber          String?
+  countryId              String?
+  cityId                 String?
+  country                Country?               @relation(fields: [countryId], references: [id])
+  city                   City?                  @relation(fields: [cityId], references: [id])
+  notificationPreference NotificationPreference @default(EMAIL)
+  languagePreference     LanguagePreference     @default(EN)
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+}
+
+model Country {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  cities    City[]
+  profiles  Profile[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model City {
+  id        String    @id @default(cuid())
+  name      String
+  countryId String
+  country   Country   @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  profiles  Profile[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([name, countryId])
+}
+
+model AuthMethod {
+  id         String       @id @default(uuid())
+  provider   AuthProvider
+  providerId String?
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@unique([provider, providerId])
+}
+
+model Role {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  description String       @default("")
+  users       User[]
+  permissions Permission[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Permission {
+  id          String      @id @default(cuid())
+  entity      String
+  action      String
+  access      AccessLevel
+  description String      @default("")
+  roles       Role[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([action, entity, access])
+}
+
+model Plan {
+  id            String         @id @unique
+  name          String
+  description   String?
+  prices        Price[]
+  subscriptions Subscription[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Price {
+  id            String         @id @unique
+  plan          Plan           @relation(fields: [planId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  planId        String
+  amount        Int
+  currency      Currency
+  interval      Interval
+  subscriptions Subscription[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Subscription {
+  id                 String             @id @unique
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  userId             String             @unique
+  plan               Plan               @relation(fields: [planId], references: [id])
+  planId             String
+  price              Price              @relation(fields: [priceId], references: [id])
+  priceId            String
+  interval           Interval
+  status             SubscriptionStatus
+  currentPeriodStart Int
+  currentPeriodEnd   Int
+  cancelAtPeriodEnd  Boolean            @default(false)
+  billingInfo        Json?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model Project {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  domains     Domain[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Domain {
+  id         String      @id @default(uuid())
+  url        String
+  projectId  String
+  project    Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks      Task[]
+  seoReports SeoReport[]
+  keywords   Keyword[]
+  reviews    Review[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Task {
+  id           String     @id @default(uuid())
+  type         TaskType
+  status       TaskStatus @default(PENDING)
+  payload      Json
+  domainId     String
+  domain       Domain     @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  priority     Int        @default(0)
+  retryCount   Int        @default(0)
+  maxRetries   Int        @default(3)
+  lastError    String?
+  processingAt DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model SeoReport {
+  id               String           @id @default(uuid())
+  domainId         String
+  domain           Domain           @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organicTraffic   Int?
+  organicKeywords  Int?
+  siteAuditScore   Float?
+  backlinks        Int?
+  referringDomains Int?
+  authorityScore   Float?
+  data             Json?
+  keywordRankings  KeywordRanking[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+model Keyword {
+  id                String           @id @default(uuid())
+  domainId          String
+  domain            Domain           @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  keyword           String
+  searchVolume      Int?
+  keywordDifficulty Float?
+  rankings          KeywordRanking[]
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+}
+
+model KeywordRanking {
+  id          String    @id @default(uuid())
+  keywordId   String
+  keyword     Keyword   @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+  seoReportId String
+  seoReport   SeoReport @relation(fields: [seoReportId], references: [id], onDelete: Cascade)
+  position    Int?
+  region      String?
+  date        DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Review {
+  id         String       @id @default(uuid())
+  domainId   String
+  domain     Domain       @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  source     ReviewSource
+  externalId String?
+  rating     Float
+  title      String?
+  content    String?
+  authorName String?
+  reviewDate DateTime?
+  data       Json?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@unique([domainId, source, externalId])
+}

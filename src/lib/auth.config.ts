@@ -1,4 +1,4 @@
-import { NextAuthConfig } from "next-auth";
+import { NextAuthConfig, User, Account } from "next-auth";
 import CredentialProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
@@ -138,7 +138,13 @@ const authConfig = {
     error: "/auth/error",
   },
   callbacks: {
-    async signIn({ user, account }: { user: any; account: any }) {
+    async signIn({
+      user,
+      account,
+    }: {
+      user: User;
+      account: Account | null | undefined;
+    }) {
       logger.info("signIn callback:", { user, account });
       if (account?.provider === "google" && user.email) {
         try {
@@ -224,7 +230,7 @@ const authConfig = {
   },
   session: {
     strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60,
+    maxAge: 30 * 24 * 60 * 60, // 30 days
   },
   debug: true,
 } satisfies NextAuthConfig;

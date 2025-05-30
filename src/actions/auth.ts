@@ -144,14 +144,10 @@ export async function createCredentialsUser({
 }
 
 export async function generateTOTPSecret(email: string) {
-  // Generate TOTP secret using otplib
   const secret = authenticator.generateSecret();
-
-  // Generate otpauth URL for QR code
   const otpauthUrl = authenticator.keyuri(email, "OptimetricsAI", secret);
   if (!otpauthUrl) throw new Error("Failed to generate OTP auth URL");
 
-  // Generate 10 backup codes using Web Crypto API
   const plainBackupCodes = Array.from({ length: 10 }, () => {
     const array = new Uint8Array(8);
     crypto.getRandomValues(array);

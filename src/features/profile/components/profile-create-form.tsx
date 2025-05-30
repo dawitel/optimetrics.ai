@@ -45,15 +45,28 @@ interface ProfileFormType {
 
 const ProfileCreateForm: React.FC<ProfileFormType> = ({ initialData }) => {
   const router = useRouter();
-  const session = await getSession();
-
   const searchParams = useSearchParams();
   const isEditMode = searchParams.get("edit") === "true";
   const [loading, setLoading] = useState(false);
-  const [countries, setCountries] = useState<{ id: string; name: string }[]>(
-    [],
-  );
-  const [cities, setCities] = useState<{ id: string; name: string }[]>([]);
+  const [countries, setCountries] = useState<
+    | {
+        name: string;
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+      }[]
+    | undefined
+  >([]);
+  const [cities, setCities] = useState<
+    | {
+        name: string;
+        countryId: string;
+        id: string;
+        createdAt: Date;
+        updatedAt: Date;
+      }[]
+    | undefined
+  >([]);
   const [selectedCountry, setSelectedCountry] = useState<string | undefined>(
     initialData?.countryId,
   );
@@ -76,22 +89,22 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({ initialData }) => {
 
   const defaultValues: ProfileFormValues = initialData
     ? {
-        firstName: initialData.firstName || "",
-        lastName: initialData.lastName || "",
+        firstname: initialData.firstName || "",
+        lastname: initialData.lastName || "",
         email: initialData.email || "",
-        contactNumber: initialData.contactNumber || "",
-        countryId: initialData.countryId || "",
-        cityId: initialData.cityId || "",
+        contactno: initialData.contactNumber || "",
+        country: initialData.countryId || "",
+        city: initialData.cityId || "",
         notificationPreference: initialData.notificationPreference || "EMAIL",
         languagePreference: initialData.languagePreference || "EN",
       }
     : {
-        firstName: "",
-        lastName: "",
+        firstname: "",
+        lastname: "",
         email: "",
-        contactNumber: "",
-        countryId: "",
-        cityId: "",
+        contactno: "",
+        country: "",
+        city: "",
         notificationPreference: "EMAIL",
         languagePreference: "EN",
       };
@@ -246,7 +259,7 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({ initialData }) => {
               <>
                 <FormField
                   control={form.control}
-                  name="firstName"
+                  name="firstname"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>First Name</FormLabel>
@@ -263,7 +276,7 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({ initialData }) => {
                 />
                 <FormField
                   control={form.control}
-                  name="lastName"
+                  name="lastname"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Last Name</FormLabel>
@@ -297,7 +310,7 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({ initialData }) => {
                 />
                 <FormField
                   control={form.control}
-                  name="contactNumber"
+                  name="contactno"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Contact Number</FormLabel>
@@ -315,7 +328,7 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({ initialData }) => {
                 />
                 <FormField
                   control={form.control}
-                  name="countryId"
+                  name="country"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Country</FormLabel>
@@ -324,7 +337,7 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({ initialData }) => {
                         onValueChange={(value) => {
                           field.onChange(value);
                           setSelectedCountry(value);
-                          form.setValue("cityId", ""); // Reset city when country changes
+                          form.setValue("city", ""); // Reset city when country changes
                         }}
                         value={field.value}
                         defaultValue={field.value}
@@ -335,7 +348,7 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({ initialData }) => {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {countries.map((country) => (
+                          {countries?.map((country) => (
                             <SelectItem key={country.id} value={country.id}>
                               {country.name}
                             </SelectItem>
@@ -348,7 +361,7 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({ initialData }) => {
                 />
                 <FormField
                   control={form.control}
-                  name="cityId"
+                  name="city"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>City</FormLabel>
@@ -364,7 +377,7 @@ const ProfileCreateForm: React.FC<ProfileFormType> = ({ initialData }) => {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {cities.map((city) => (
+                          {cities?.map((city) => (
                             <SelectItem key={city.id} value={city.id}>
                               {city.name}
                             </SelectItem>

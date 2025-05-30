@@ -52,12 +52,12 @@ export async function createOrUpdateProfile(data: ProfileFormValues) {
     });
 
     const profileData = {
-      firstName: data.firstName,
-      lastName: data.lastName,
+      firstName: data.firstname,
+      lastName: data.lastname,
       email: data.email,
-      contactNumber: data.contactNumber,
-      countryId: data.countryId,
-      cityId: data.cityId,
+      contactNumber: data.contactno,
+      countryId: data.country,
+      cityId: data.city,
       notificationPreference: data.notificationPreference,
       languagePreference: data.languagePreference,
     };

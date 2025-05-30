@@ -138,7 +138,7 @@ const authConfig = {
     error: "/auth/error",
   },
   callbacks: {
-    async signIn({ user, account }) {
+    async signIn({ user, account }: { user: any; account: any }) {
       logger.info("signIn callback:", { user, account });
       if (account?.provider === "google" && user.email) {
         try {
@@ -193,7 +193,7 @@ const authConfig = {
 
       return true;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user }: { token: any; user: any }) {
       logger.info("jwt callback:", { token, user });
       if (user) {
         token.id = user.id;
@@ -202,7 +202,7 @@ const authConfig = {
       }
       return token;
     },
-    async session({ session, token }) {
+    async session({ session, token }: { session: any; token: any }) {
       logger.info("session callback:", { session, token });
       if (token.id) {
         session.user.id = token.id as string;
@@ -216,7 +216,7 @@ const authConfig = {
       logger.info("Session set:", { session });
       return session;
     },
-    async redirect({ url, baseUrl }) {
+    async redirect({ url, baseUrl }: { url: string; baseUrl: string }) {
       logger.info("redirect callback:", { url, baseUrl });
       if (url.startsWith("/")) return `${baseUrl}${url}`;
       return `${baseUrl}/dashboard`;
@@ -224,6 +224,7 @@ const authConfig = {
   },
   session: {
     strategy: "jwt",
+    maxAge: 30 * 24 * 60 * 60,
   },
   debug: true,
 } satisfies NextAuthConfig;

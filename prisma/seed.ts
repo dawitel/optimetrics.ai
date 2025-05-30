@@ -4,6 +4,41 @@ const prisma = new PrismaClient();
 
 async function seed() {
   try {
+    // Seed Ethiopia and its cities
+    const ethiopia = await prisma.country.upsert({
+      where: { name: "Ethiopia" },
+      update: {},
+      create: {
+        name: "Ethiopia",
+        cities: {
+          create: [
+            { name: "Addis Ababa" },
+            { name: "Dire Dawa" },
+            { name: "Mekele" },
+            { name: "Gondar" },
+            { name: "Bahir Dar" },
+            { name: "Hawassa" },
+            { name: "Jimma" },
+            { name: "Adama" },
+            { name: "Arba Minch" },
+            { name: "Debre Markos" },
+            { name: "Dessie" },
+            { name: "Harar" },
+            { name: "Jijiga" },
+            { name: "Shashamane" },
+            { name: "Wolaita Sodo" },
+            { name: "Asella" },
+            { name: "Debre Birhan" },
+            { name: "Gambela" },
+            { name: "Nekemte" },
+            { name: "Semera" },
+          ],
+        },
+      },
+    });
+    console.log(`Seeded country: ${ethiopia.name}`);
+
+    // Seed Plans
     const plans = [
       {
         id: "plan_standard",
@@ -36,21 +71,21 @@ async function seed() {
       {
         id: "price_standard",
         planId: "plan_standard",
-        amount: 0, // $0
+        amount: 0,
         currency: Currency.ETB,
         interval: Interval.MONTHLY,
       },
       {
         id: "price_1OYxkqFj9oKEERu1NbKUxXxN",
         planId: "plan_plus",
-        amount: 67, // $67 in cents
+        amount: 67,
         currency: Currency.ETB,
         interval: Interval.MONTHLY,
       },
       {
         id: "price_1OYxkqFj9oKEERu1KfJGWxgN",
         planId: "plan_ultimate",
-        amount: 97, // $97 in cents
+        amount: 97,
         currency: Currency.ETB,
         interval: Interval.MONTHLY,
       },
@@ -64,7 +99,6 @@ async function seed() {
       });
       console.log(`Seeded price for plan: ${price.planId}`);
     }
-
     console.log("Database seeded successfully!");
   } catch (error) {
     console.error("Seeding failed:", error);

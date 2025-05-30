@@ -1,4 +1,4 @@
-import { NextAuthConfig, User, Account } from "next-auth";
+import { NextAuthConfig } from "next-auth";
 import CredentialProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
@@ -138,13 +138,7 @@ const authConfig = {
     error: "/auth/error",
   },
   callbacks: {
-    async signIn({
-      user,
-      account,
-    }: {
-      user: User;
-      account: Account | null | undefined;
-    }) {
+    async signIn({ user, account }) {
       logger.info("signIn callback:", { user, account });
       if (account?.provider === "google" && user.email) {
         try {
@@ -199,7 +193,7 @@ const authConfig = {
 
       return true;
     },
-    async jwt({ token, user }: { token: any; user: any }) {
+    async jwt({ token, user }) {
       logger.info("jwt callback:", { token, user });
       if (user) {
         token.id = user.id;
@@ -208,7 +202,7 @@ const authConfig = {
       }
       return token;
     },
-    async session({ session, token }: { session: any; token: any }) {
+    async session({ session, token }) {
       logger.info("session callback:", { session, token });
       if (token.id) {
         session.user.id = token.id as string;
@@ -222,7 +216,7 @@ const authConfig = {
       logger.info("Session set:", { session });
       return session;
     },
-    async redirect({ url, baseUrl }: { url: string; baseUrl: string }) {
+    async redirect({ url, baseUrl }) {
       logger.info("redirect callback:", { url, baseUrl });
       if (url.startsWith("/")) return `${baseUrl}${url}`;
       return `${baseUrl}/dashboard`;
@@ -230,7 +224,7 @@ const authConfig = {
   },
   session: {
     strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60, // 30 days
+    maxAge: 30 * 24 * 60 * 60,
   },
   debug: true,
 } satisfies NextAuthConfig;

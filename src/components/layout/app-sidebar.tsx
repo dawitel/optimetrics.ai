@@ -30,7 +30,6 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarRail,
-  useSidebar,
 } from "@/components/ui/sidebar";
 import { navItems } from "@/constants/data";
 import { getUserSubscription } from "@/actions";

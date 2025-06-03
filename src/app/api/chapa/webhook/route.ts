@@ -1,3 +1,4 @@
+// src/app/api/chapa/webhook/route.ts
 "use server";
 
 import { NextResponse } from "next/server";
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
   const ref_id = searchParams.get("ref_id");
   const status = searchParams.get("status");
 
-  console.log("Chapa webhook GET received", {
+  logger.info("Chapa webhook GET received", {
     trx_ref,
     ref_id,
     status,
@@ -24,20 +25,8 @@ export async function GET(request: Request) {
 
   const response = await handleWebhook(trx_ref, ref_id, status);
   const duration = Date.now() - startTime;
-  console.log(`GET /api/chapa/webhook ${response.status} in ${duration}ms`);
+  logger.info(`GET /api/chapa/webhook ${response.status} in ${duration}ms`);
   return response;
-}
-
-export async function OPTIONS() {
-  console.log("Chapa webhook OPTIONS received");
-  return new NextResponse(null, {
-    status: 204,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    },
-  });
 }
 
 async function handleWebhook(
@@ -57,21 +46,19 @@ async function handleWebhook(
   }
 
   try {
-    // Use raw SQL to query JSON field in SQLite
-    const subscriptions = await prisma.$queryRaw<
-      Array<{
-        id: string;
-        billingInfo: any;
-        status: string;
-      }>
-    >`
-      SELECT id, billingInfo, status
-      FROM Subscription
-      WHERE billingInfo->>'tx_ref' = ${trx_ref}
-      LIMIT 1
-    `;
-
-    const subscription = subscriptions[0];
+    const subscription = await prisma.subscription.findFirst({
+      where: {
+        billingInfo: {
+          path: ["tx_ref"],
+          equals: trx_ref,
+        },
+      },
+      select: {
+        id: true,
+        billingInfo: true,
+        status: true,
+      },
+    });
 
     if (!subscription) {
       logger.error("Subscription not found for transaction", { trx_ref });
@@ -81,11 +68,16 @@ async function handleWebhook(
       );
     }
 
-    const billingInfo = subscription.billingInfo;
+    const billingInfo = subscription.billingInfo as {
+      tx_ref: string;
+      chapa_ref_id?: string | null;
+      [key: string]: any;
+    } | null;
+
     const updatedBillingInfo = {
       ...billingInfo,
       status: status === "success" ? "SUCCESS" : "FAILED",
-      chapa_ref_id: ref_id || billingInfo.chapa_ref_id || null,
+      chapa_ref_id: ref_id || billingInfo?.chapa_ref_id || null,
       updatedAt: new Date().toISOString(),
     };
 
@@ -99,7 +91,7 @@ async function handleWebhook(
         },
       });
 
-      console.log("Payment verified", {
+      logger.info("Payment verified", {
         trx_ref,
         subscriptionId: subscription.id,
       });
@@ -113,7 +105,7 @@ async function handleWebhook(
         },
       });
 
-      console.log("Payment failed", { trx_ref, status });
+      logger.error("Payment failed", { trx_ref, status });
     }
 
     return NextResponse.json(

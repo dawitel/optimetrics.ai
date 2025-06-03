@@ -6,13 +6,21 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { signOut, useSession } from "next-auth/react";
-export function UserNav() {
-  const { data: session } = useSession();
+import { Session, User } from "better-auth/types";
+import SignOutForm from "../auth/sign-out-form";
+import { LogOut } from "lucide-react";
+
+interface UserNavProps {
+  session: {
+    session: Session;
+    user: User;
+  } | null;
+}
+
+export function UserNav({ session }: UserNavProps) {
   if (session) {
     return (
       <DropdownMenu>
@@ -42,10 +50,21 @@ export function UserNav() {
               </p>
             </div>
           </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => signOut()}>
-            Log out
+          <DropdownMenuItem>
+            <SignOutForm>
+              <Button
+                variant={"ghost"}
+                size={"icon"}
+                className="flex items-center cursor-pointer"
+              >
+                <div className="flex gap-1 ml-10">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span className="text-sm font-medium leading-none">
+                    LogOut
+                  </span>
+                </div>
+              </Button>
+            </SignOutForm>
             <DropdownMenuShortcut>⇧⌘Q</DropdownMenuShortcut>
           </DropdownMenuItem>
         </DropdownMenuContent>

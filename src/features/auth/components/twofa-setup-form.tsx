@@ -10,45 +10,87 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { authClient } from "@/lib/auth-client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
-import { generateTOTPSecret, verifyTOTP, enableTwoFA } from "@/actions/auth";
-import Image from "next/image";
+import Cookies from "js-cookie";
+import QRCode from "qrcode";
 
 const totpSchema = z.object({
-  otp: z.string().min(6, { message: "TOTP must be 6 digits" }).max(6),
+  otp: z
+    .string()
+    .length(6, { message: "TOTP must be exactly 6 digits" })
+    .regex(/^\d{6}$/, { message: "TOTP must contain only digits" }),
 });
 
 type TOTPFormValue = { otp: string };
 
-interface TwoFaFormProps {
-  email: string;
-}
-
-export default function TwoFaForm({ email }: TwoFaFormProps) {
+export default function TwoFASetupForm() {
   const [loading, startTransition] = useTransition();
-  const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
-  const [secret, setSecret] = useState<string | null>(null);
+  const [password, setPassword] = useState<string>("");
   const router = useRouter();
+
+  useEffect(() => {
+    const tempPassword = Cookies.get("tempPassword");
+    if (!tempPassword) {
+      toast.error("No password found. Please sign in again.");
+      router.push("/auth/sign-in");
+      return;
+    }
+    setPassword(tempPassword);
+  }, [router]);
 
   const form = useForm<TOTPFormValue>({
     resolver: zodResolver(totpSchema),
     defaultValues: { otp: "" },
   });
 
+  const generateQRCode = async (totpURI: string) => {
+    try {
+      const dataUrl = await QRCode.toDataURL(totpURI, {
+        width: 300,
+        margin: 2,
+        color: {
+          dark: "#000000",
+          light: "#ffffff",
+        },
+      });
+      return dataUrl;
+    } catch (err) {
+      console.error("Failed to generate QR code", err);
+      toast.error("Failed to generate QR code");
+      return null;
+    }
+  };
+
   const handleGenerateQR = async () => {
     startTransition(async () => {
       try {
-        const { qrCodeUrl, secret, backupCodes } =
-          await generateTOTPSecret(email);
-        setQrCodeUrl(qrCodeUrl);
-        setSecret(secret);
-        setBackupCodes(backupCodes);
+        const { data, error } = await authClient.twoFactor.enable({
+          password,
+          issuer: "OptimetricsAI",
+        });
+        if (error) {
+          toast.error(error.message);
+          return;
+        }
+        if (!data?.totpURI) {
+          toast.error("Failed to generate TOTP URI");
+          return;
+        }
+
+        const qrCodeUrl = await generateQRCode(data.totpURI);
+        if (!qrCodeUrl) return;
+
+        setQrCodeDataUrl(qrCodeUrl);
+        setBackupCodes(data.backupCodes || []);
         toast.success("Scan the QR code with your authenticator app.");
       } catch (error) {
         toast.error("Failed to generate 2FA setup. Please try again.");
@@ -59,14 +101,20 @@ export default function TwoFaForm({ email }: TwoFaFormProps) {
   const onSubmit = async (data: TOTPFormValue) => {
     startTransition(async () => {
       try {
-        const isValid = await verifyTOTP(email.trim(), data.otp.trim());
-        // if (isValid) {
-        await enableTwoFA(email);
-        toast.success("2FA enabled successfully!");
-        router.push("/dashboard");
-        // } else {
-        //   toast.error("Invalid TOTP code. Please try again.");
-        // }
+        const { data: verifyData, error } =
+          await authClient.twoFactor.verifyTotp({
+            code: data.otp.trim(),
+            trustDevice: true,
+          });
+        if (error) {
+          toast.error(error.message);
+          return;
+        }
+        if (verifyData) {
+          Cookies.remove("tempPassword", { path: "/" });
+          toast.success("2FA enabled successfully!");
+          router.push("/dashboard");
+        }
       } catch (error) {
         toast.error("Failed to verify TOTP. Please try again.");
       }
@@ -74,6 +122,7 @@ export default function TwoFaForm({ email }: TwoFaFormProps) {
   };
 
   const handleSkip = () => {
+    Cookies.remove("tempPassword", { path: "/" });
     router.push("/dashboard");
   };
 
@@ -92,11 +141,11 @@ export default function TwoFaForm({ email }: TwoFaFormProps) {
 
   return (
     <div className="mt-6 space-y-6">
-      {!qrCodeUrl ? (
+      {!qrCodeDataUrl ? (
         <div className="space-y-4">
           <Button
             onClick={handleGenerateQR}
-            disabled={loading}
+            disabled={loading || !password}
             className="w-full h-12 text-sm sm:text-base rounded-lg bg-orange-500 font-semibold text-white shadow-md hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-700 transition-colors duration-200"
           >
             {loading ? "Generating..." : "Enable 2FA"}
@@ -108,6 +157,11 @@ export default function TwoFaForm({ email }: TwoFaFormProps) {
           >
             Skip for Now
           </Button>
+          {!password && (
+            <p className="text-sm text-red-500 dark:text-red-400">
+              Password not found. Please sign in again.
+            </p>
+          )}
         </div>
       ) : (
         <div className="space-y-8">
@@ -117,20 +171,17 @@ export default function TwoFaForm({ email }: TwoFaFormProps) {
               with your authenticator app (e.g., Google Authenticator, Authy).
             </p>
             <div className="flex justify-center p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
-              <Image
-                src={qrCodeUrl}
-                alt="2FA QR Code"
-                className="h-auto w-full max-w-[200px] sm:max-w-[250px] md:max-w-[300px]"
-                height={300}
-                width={300}
-              />
+              {qrCodeDataUrl && (
+                <Image
+                  src={qrCodeDataUrl}
+                  alt="2FA QR Code"
+                  className="h-auto w-full max-w-[200px] sm:max-w-[250px] md:max-w-[300px]"
+                  height={300}
+                  width={300}
+                  priority
+                />
+              )}
             </div>
-            <p className="text-sm text-gray-700 dark:text-gray-200">
-              Or enter this code manually:{" "}
-              <code className="break-all font-mono text-xs sm:text-sm bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">
-                {secret}
-              </code>
-            </p>
           </div>
 
           <div className="space-y-3">
@@ -186,6 +237,8 @@ export default function TwoFaForm({ email }: TwoFaFormProps) {
                           disabled={loading}
                           className="h-12 text-sm sm:text-base rounded-lg border-gray-300 bg-white text-gray-900 focus:border-orange-500 focus:ring-2 focus:ring-orange-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 transition-all duration-200"
                           maxLength={6}
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
                           {...field}
                         />
                       </FormControl>

@@ -1,11 +1,10 @@
-import { auth } from "@/lib/auth";
-import Providers from "@/components/layout/providers";
 import { Toaster } from "@/components/ui/sonner";
 import type { Metadata } from "next";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Lato } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import "./globals.css";
+import { ThemeProvider } from "@/components/providers/theme-provider";
 
 export const metadata: Metadata = {
   title: "Optimetrics AI",
@@ -23,18 +22,23 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
-
   return (
     <html lang="en" className={`${lato.className}`} suppressHydrationWarning>
       <body className="min-h-screen">
-        <NextTopLoader showSpinner={false} />
-        <NuqsAdapter>
-          <Providers session={session}>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem={false}
+          disableTransitionOnChange
+          enableColorScheme
+          storageKey="theme"
+        >
+          <NextTopLoader showSpinner={false} />
+          <NuqsAdapter>
             <Toaster />
             {children}
-          </Providers>
-        </NuqsAdapter>
+          </NuqsAdapter>
+        </ThemeProvider>
       </body>
     </html>
   );

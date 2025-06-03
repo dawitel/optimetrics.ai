@@ -44,11 +44,13 @@ import {
   Star,
   Trophy,
 } from "lucide-react";
-import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 import { Icons } from "../icons";
+import { Session, User } from "better-auth/types";
+import SignOutForm from "../auth/sign-out-form";
+import { Button } from "../ui/button";
 
 export const company = {
   name: "OptimetricsAI",
@@ -62,8 +64,14 @@ const planIcons = {
   plan_ultimate: { icon: Trophy, name: "Ultimate" },
 };
 
-export default function AppSidebar() {
-  const { data: session } = useSession();
+interface Props {
+  session: {
+    session: Session;
+    user: User;
+  } | null;
+}
+
+export default function AppSidebar({ session }: Props) {
   const pathname = usePathname();
   const [userPlan, setUserPlan] = React.useState(company.plan);
 
@@ -171,7 +179,7 @@ export default function AppSidebar() {
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton
                   size="lg"
-                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground cursor-pointer"
                 >
                   <Avatar className="h-8 w-8 rounded-lg">
                     <AvatarImage
@@ -225,11 +233,7 @@ export default function AppSidebar() {
                 <DropdownMenuGroup>
                   <DropdownMenuItem>
                     <BadgeCheck className="mr-2" />
-                    Account
-                  </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <CreditCard className="mr-2" />
-                    Billing
+                    <Link href="/dashboard/profile">Account Profile</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem>
                     <Bell className="mr-2" />
@@ -237,9 +241,16 @@ export default function AppSidebar() {
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => signOut()}>
-                  <LogOut className="mr-2" />
-                  Log out
+                <DropdownMenuItem>
+                  <SignOutForm>
+                    <Button
+                      variant={"ghost"}
+                      className="w-full justify-start px-2 cursor-pointer"
+                    >
+                      <LogOut className="h-4 w-4 mr-2" />
+                      <span>Logout</span>
+                    </Button>
+                  </SignOutForm>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -1,17 +1,27 @@
-// Protecting routes with next-auth
-// https://next-auth.js.org/configuration/nextjs#middleware
-// https://nextjs.org/docs/app/building-your-application/routing/middleware
+import { betterFetch } from "@better-fetch/fetch";
+import type { auth } from "@/lib/auth";
+import { NextRequest, NextResponse } from "next/server";
 
-import NextAuth from 'next-auth';
-import authConfig from '@/lib/auth.config';
+type Session = typeof auth.$Infer.Session;
 
-const { auth } = NextAuth(authConfig);
+export async function middleware(request: NextRequest) {
+  const { data: session } = await betterFetch<Session>(
+    "/api/auth/get-session",
+    {
+      baseURL: request.nextUrl.origin,
+      headers: {
+        cookie: request.headers.get("cookie") || "",
+      },
+    },
+  );
 
-export default auth((req) => {
-  if (!req.auth) {
-    const url = req.url.replace(req.nextUrl.pathname, '/');
-    return Response.redirect(url);
+  if (!session) {
+    return NextResponse.redirect(new URL("/auth/sign-in", request.url));
   }
-});
 
-export const config = { matcher: ['/dashboard/:path*'] };
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ["/dashboard", "/pricing", "/auth/verify-2fa", "/auth/verify-totp"],
+};

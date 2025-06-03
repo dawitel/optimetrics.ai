@@ -31,7 +31,7 @@ export const navItems: NavItem[] = [
   },
   {
     title: "Reports",
-    url: "/dashboard/product",
+    url: "/dashboard/reports",
     icon: "post",
     shortcut: ["p", "p"],
     isActive: false,
@@ -39,7 +39,7 @@ export const navItems: NavItem[] = [
   },
   {
     title: "Feedback",
-    url: "/dashboard/kanban",
+    url: "/dashboard/feedback",
     icon: "laptop",
     shortcut: ["k", "k"],
     isActive: false,

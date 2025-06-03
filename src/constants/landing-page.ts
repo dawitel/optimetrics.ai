@@ -15,7 +15,7 @@ export const pricingCards = [
       "Email support (10/month)",
     ],
     planId: "plan_standard",
-    priceId: "price_standard", // Updated to match seeded Price
+    priceId: "price_standard",
   },
   {
     title: "Plus",

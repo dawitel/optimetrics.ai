@@ -1,120 +1,39 @@
-// src/actions/profile.ts
 "use server";
 
 import prisma from "@/lib/db";
-import logger from "@/lib/logger";
 import { auth } from "@/lib/auth";
-import { ProfileFormValues } from "@/features/profile/utils/form-schema";
+import { headers } from "next/headers";
 
-export async function getUserProfile() {
-  try {
-    const session = await auth();
-    if (!session || !session.user?.id) {
-      logger.error("[getUserProfile] No valid session found", { session });
-      return { success: false, error: "Please sign in to continue." };
-    }
+export async function getUserProfile(userId: string) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
 
-    const profile = await prisma.profile.findUnique({
-      where: { userId: session.user.id },
-      include: { country: true, city: true },
-    });
-
-    if (!profile) {
-      return { success: false, error: "No profile found." };
-    }
-
-    return { success: true, data: profile };
-  } catch (err) {
-    const errorMsg =
-      err instanceof Error ? err.message : "Failed to fetch profile.";
-    logger.error(`[getUserProfile] Error fetching profile`, {
-      error: errorMsg,
-    });
-    return {
-      success: false,
-      error: "Failed to fetch profile. Please try again.",
-    };
+  if (!session?.user?.id || session.user.id !== userId) {
+    throw new Error("Unauthorized");
   }
-}
 
-export async function createOrUpdateProfile(data: ProfileFormValues) {
-  try {
-    const session = await auth();
-    if (!session || !session.user?.id) {
-      logger.error("[createOrUpdateProfile] No valid session found", {
-        session,
-      });
-      return { success: false, error: "Please sign in to continue." };
-    }
-
-    const existingProfile = await prisma.profile.findUnique({
-      where: { userId: session.user.id },
-    });
-
-    const profileData = {
-      firstName: data.firstname,
-      lastName: data.lastname,
-      email: data.email,
-      contactNumber: data.contactno,
-      countryId: data.country,
-      cityId: data.city,
-      notificationPreference: data.notificationPreference,
-      languagePreference: data.languagePreference,
-    };
-
-    let profile;
-    if (existingProfile) {
-      profile = await prisma.profile.update({
-        where: { userId: session.user.id },
-        data: profileData,
-      });
-    } else {
-      profile = await prisma.profile.create({
-        data: {
-          userId: session.user.id,
-          ...profileData,
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: {
+      Subscription: {
+        include: {
+          plan: true,
+          price: true,
         },
-      });
-    }
+      },
+      profile: {
+        include: {
+          country: true,
+          city: true,
+        },
+      },
+    },
+  });
 
-    logger.info(
-      `[createOrUpdateProfile] Profile ${existingProfile ? "updated" : "created"} for user: ${session.user.id}`,
-    );
-    return { success: true, data: profile };
-  } catch (err) {
-    const errorMsg =
-      err instanceof Error ? err.message : "Failed to save profile.";
-    logger.error(`[createOrUpdateProfile] Error saving profile`, {
-      error: errorMsg,
-    });
-    return {
-      success: false,
-      error: "Failed to save profile. Please try again.",
-    };
+  if (!user) {
+    throw new Error("User not found");
   }
-}
 
-export async function getCountries() {
-  try {
-    const countries = await prisma.country.findMany({
-      orderBy: { name: "asc" },
-    });
-    return { success: true, data: countries };
-  } catch (err) {
-    logger.error("[getCountries] Error fetching countries", { error: err });
-    return { success: false, error: "Failed to fetch countries." };
-  }
-}
-
-export async function getCities(countryId: string) {
-  try {
-    const cities = await prisma.city.findMany({
-      where: { countryId },
-      orderBy: { name: "asc" },
-    });
-    return { success: true, data: cities };
-  } catch (err) {
-    logger.error("[getCities] Error fetching cities", { error: err });
-    return { success: false, error: "Failed to fetch cities." };
-  }
+  return user;
 }

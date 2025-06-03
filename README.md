@@ -2,12 +2,8 @@
 # Directory Structure
 
 ├── prisma
-│   └── migrations
-│       └── 20250315194644_init
-│           ├── migration.sql
-│       ├── migration_lock.toml
-│   ├── data.db
 │   ├── schema.prisma
+│   ├── seed.ts
 ├── public
 │   └── users
 │       ├── jane.jpg
@@ -17,11 +13,14 @@
 │   ├── vercel.svg
 ├── src
 │   ├── actions
+│   │   ├── authAction.ts
 │   │   ├── index.ts
+│   │   ├── profile.ts
+│   │   ├── twofa.ts
 │   ├── app
 │   │   ├── api
 │   │   │   ├── auth
-│   │   │   │   ├── [...nextauth]
+│   │   │   │   ├── [...all]
 │   │   │   │   │   ├── route.ts
 │   │   │   │   ├── check-email
 │   │   │   │   │   ├── route.ts
@@ -33,7 +32,13 @@
 │   │   │       └── webhook
 │   │   │           ├── route.ts
 │   │   ├── auth
-│   │   │   └── sign-in
+│   │   │   ├── error
+│   │   │   │   ├── page.tsx
+│   │   │   ├── sign-in
+│   │   │   │   ├── page.tsx
+│   │   │   ├── sign-up
+│   │   │   │   ├── page.tsx
+│   │   │   └── verify-2fa
 │   │   │       ├── page.tsx
 │   │   ├── dashboard
 │   │   │   ├── analysis
@@ -67,6 +72,10 @@
 │   │   ├── not-found.tsx
 │   │   ├── page.tsx
 │   ├── components
+│   │   ├── auth
+│   │   │   ├── sign-in-form.tsx
+│   │   │   ├── sign-out-form.tsx
+│   │   │   ├── sign-up-form.tsx
 │   │   ├── kbar
 │   │   │   ├── index.tsx
 │   │   │   ├── render-result.tsx
@@ -150,6 +159,8 @@
 │   │   ├── data.ts
 │   │   ├── landing-page.ts
 │   │   ├── mock-api.ts
+│   ├── context
+│   │   ├── UserContext.tsx
 │   ├── features
 │   │   ├── analysis
 │   │   │   ├── components
@@ -161,7 +172,9 @@
 │   │   │   └── components
 │   │   │       ├── google-auth-button.tsx
 │   │   │       ├── sigin-view.tsx
+│   │   │       ├── twofa-setup-form.tsx
 │   │   │       ├── user-auth-form.tsx
+│   │   │       ├── user-totp-form.tsx
 │   │   ├── kanban
 │   │   │   ├── components
 │   │   │   │   ├── board-column.tsx
@@ -185,6 +198,9 @@
 │   │   │       ├── pie-graph.tsx
 │   │   │       ├── recent-sales-skeleton.tsx
 │   │   │       ├── recent-sales.tsx
+│   │   ├── payment
+│   │   │   └── components
+│   │   │       ├── PricingCard.tsx
 │   │   ├── products
 │   │   │   └── components
 │   │   │       └── product-tables
@@ -209,8 +225,8 @@
 │   │   ├── use-mobile.tsx
 │   │   ├── use-multistep-form.tsx
 │   └── lib
-│       ├── auth-utils.ts
-│       ├── auth.config.ts
+│       ├── auth-client.ts
+│       ├── auth-schema.ts
 │       ├── auth.ts
 │       ├── db.ts
 │       ├── logger.ts
@@ -219,9 +235,7 @@
 │   ├── middleware.ts
 └── types
     ├── index.ts
-    ├── next-auth.d.ts
 ├── .env
-├── .eslintcache
 ├── .eslintrc.json
 ├── .gitignore
 ├── Makefile

@@ -1,7 +1,3 @@
-// src/app/pricing/page.tsx
-"use client";
-
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -11,39 +7,27 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { pricingCards } from "@/constants/landing-page";
+import { PricingCardButton } from "@/features/payment/components/PricingCard";
 import clsx from "clsx";
 import { Check } from "lucide-react";
-import { initiatePlanSubscription } from "@/actions";
-import { toast } from "sonner";
-import { getSession } from "next-auth/react";
-import { useEffect } from "react";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { hasSubscription } from "@/actions";
 
-export default function PricingPage() {
-  // Debug session on mount
-  useEffect(() => {
-    const debugSession = async () => {
-      const session = await getSession();
-      console.log("Client-side session on PricingPage mount:", session);
-    };
-    debugSession();
-  }, []);
+export default async function PricingPage() {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
 
-  const handlePlanSelection = async (
-    planId: string,
-    priceId: string,
-    amount: number,
-  ) => {
-    // Debug session before calling server action
-    const session = await getSession();
-    console.log("Client-side session before initiating subscription:", session);
+  if (!session) {
+    return redirect("/auth/sign-in");
+  }
 
-    const result = await initiatePlanSubscription({ planId, priceId, amount });
-    if (result.success && result.checkoutUrl) {
-      window.location.href = result.checkoutUrl;
-    } else {
-      toast.error(result.error || "Failed to initiate payment");
-    }
-  };
+  const hasActiveSubscription = await hasSubscription();
+  if (hasActiveSubscription) {
+    return redirect("/dashboard");
+  }
 
   return (
     <section id="pricing" className="mt-64 px-4">
@@ -94,15 +78,15 @@ export default function PricingPage() {
                   </div>
                 ))}
               </div>
-              <Button
-                variant="outline"
-                className="w-full border-orange-500 text-orange-600 dark:text-orange-400 hover:bg-orange-500/10 transition-colors"
-                onClick={() =>
-                  handlePlanSelection(card.planId, card.priceId, card.amount)
-                }
-              >
-                Get Started
-              </Button>
+              <PricingCardButton
+                planId={card.planId}
+                priceId={card.priceId}
+                amount={card.amount}
+                userId={session.user.id}
+                email={session.user.email!}
+                firstName={session.user.name!.split(" ")[0]}
+                lastName={session.user.name!.split(" ")[1] || ""}
+              />
             </CardFooter>
           </Card>
         ))}

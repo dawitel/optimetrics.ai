@@ -5,9 +5,13 @@ import PricingSection from "@/components/landing-page/PricingSection";
 import FAQSection from "@/components/landing-page/FAQSection";
 import Footer from "@/components/landing-page/Footer";
 import NavBar from "@/components/navbar";
+import { headers } from "next/headers";
 
 export default async function Home() {
-  const session = await auth();
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
   const text = session ? "Dashboard" : "Free Trial";
   const url = session ? "/dashboard" : "/auth/sign-in";
 

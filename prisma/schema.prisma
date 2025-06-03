@@ -40,6 +40,7 @@ enum Interval {
 }
 
 enum TaskStatus {
+  IN_QUEUE
   PENDING
   PROCESSING
   COMPLETED
@@ -82,23 +83,94 @@ enum LanguagePreference {
   AM
 }
 
+enum ReportType {
+  SEO
+  REVIEW
+}
+
 model User {
-  id           String        @id @default(uuid())
-  email        String        @unique
-  name         String?
-  password     String?
-  totpSecret   String?
-  twoFAEnabled Boolean       @default(false)
-  backupCodes  Json          @default("[]")
-  authMethods  AuthMethod[]
-  status       UserStatus    @default(ACTIVE)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  roles        Role[]
-  Subscription Subscription?
-  profile      Profile?
-  projects     Project[]
-  seoReports   SeoReport[]
+  id               String        @id @default(uuid())
+  email            String        @unique
+  name             String?
+  password         String?
+  emailVerified    Boolean       @default(false)
+  image            String?
+  totpSecret       String?
+  twoFactorEnabled Boolean       @default(false)
+  backupCodes      Json          @default("[]")
+  sessions         Session[]
+  accounts         Account[]
+  status           UserStatus    @default(ACTIVE)
+  roles            Role[]
+  Subscription     Subscription?
+  profile          Profile?
+  projects         Project[]
+  seoReports       SeoReport[]
+  reports          Report[]
+  AuthMethod       AuthMethod[]
+  TwoFactor        TwoFactor?
+
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  Feedback  Feedback[]
+
+  @@index([email])
+}
+
+model TwoFactor {
+  id          String @id
+  userId      String @unique
+  secret      String
+  backupCodes String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+}
+
+model Account {
+  id                    String    @id @default(uuid())
+  accountId             String
+  providerId            String
+  userId                String
+  password              String?
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([accountId, providerId])
 }
 
 model Profile {
@@ -115,8 +187,9 @@ model Profile {
   city                   City?                  @relation(fields: [cityId], references: [id])
   notificationPreference NotificationPreference @default(EMAIL)
   languagePreference     LanguagePreference     @default(EN)
-  createdAt              DateTime               @default(now())
-  updatedAt              DateTime               @updatedAt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Country {
@@ -236,6 +309,7 @@ model Domain {
   seoReports SeoReport[]
   keywords   Keyword[]
   reviews    Review[]
+  reports    Report[]
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
 }
@@ -263,12 +337,17 @@ model SeoReport {
   domain           Domain           @relation(fields: [domainId], references: [id], onDelete: Cascade)
   userId           String
   user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reportId         String?
+  report           Report?          @relation(fields: [reportId], references: [id], onDelete: Cascade)
   organicTraffic   Int?
   organicKeywords  Int?
-  siteAuditScore   Float?
+  siteAuditScore   Int?
+  siteAuditIssues  Int?
   backlinks        Int?
   referringDomains Int?
   authorityScore   Float?
+  pageLoadTime     Float?
+  mobileFriendly   Boolean?
   data             Json?
   keywordRankings  KeywordRanking[]
   createdAt        DateTime         @default(now())
@@ -279,9 +358,9 @@ model Keyword {
   id                String           @id @default(uuid())
   domainId          String
   domain            Domain           @relation(fields: [domainId], references: [id], onDelete: Cascade)
-  keyword           String
+  keyword           String?
   searchVolume      Int?
-  keywordDifficulty Float?
+  keywordEfficiency Float?
   rankings          KeywordRanking[]
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
@@ -304,16 +383,58 @@ model Review {
   id         String       @id @default(uuid())
   domainId   String
   domain     Domain       @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  reportId   String?
+  report     Report?      @relation(fields: [reportId], references: [id], onDelete: Cascade)
   source     ReviewSource
   externalId String?
   rating     Float
   title      String?
   content    String?
   authorName String?
+  imageUrl   String?
   reviewDate DateTime?
+  sentiment  String?
+  engagement Int?
   data       Json?
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
 
   @@unique([domainId, source, externalId])
+}
+
+model Report {
+  id         String      @id @default(uuid())
+  type       ReportType
+  title      String
+  domainId   String
+  domain     Domain      @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seoReports SeoReport[] @relation
+  reviews    Review[]    @relation
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  Feedback   Feedback[]
+}
+
+model Feedback {
+  id                      String     @id @default(uuid())
+  userId                  String
+  user                    User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reportId                String
+  report                  Report     @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  reportType              ReportType
+  organicTrafficRating    Float?
+  organicKeywordsRating   Float?
+  siteAuditScoreRating    Float?
+  backlinksRating         Float?
+  averageRatingRating     Float?
+  totalReviewsRating      Float?
+  positiveSentimentRating Float?
+  negativeSentimentRating Float?
+  comments                String?
+  createdAt               DateTime   @default(now())
+  updatedAt               DateTime   @updatedAt
+
+  @@unique([userId, reportId])
 }

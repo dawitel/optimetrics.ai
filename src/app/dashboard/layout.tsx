@@ -25,7 +25,7 @@ export default async function DashboardLayout({
   return (
     <KBar>
       <SidebarProvider defaultOpen={true}>
-        <UserProvider user={user}>
+        <UserProvider user={user!}>
           <AppSidebar session={session} />
           <SidebarInset>
             <Header session={session} />

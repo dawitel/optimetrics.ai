@@ -29,7 +29,20 @@ export async function getFeedbacks(): Promise<Report[]> {
         },
         seoReports: {
           include: {
-            keywordRankings: true,
+            keywordRankings: {
+              include: {
+                keyword: {
+                  include: {
+                    domain: {
+                      include: {
+                        tasks: true,
+                      },
+                    },
+                    rankings: true,
+                  },
+                },
+              },
+            },
           },
         },
         reviews: true,
@@ -63,11 +76,25 @@ export async function getReport(reportId: string) {
         domain: {
           include: {
             tasks: true,
+            keywords: true,
           },
         },
         seoReports: {
           include: {
-            keywordRankings: true,
+            keywordRankings: {
+              include: {
+                keyword: {
+                  include: {
+                    domain: {
+                      include: {
+                        tasks: true,
+                      },
+                    },
+                    rankings: true,
+                  },
+                },
+              },
+            },
           },
         },
         reviews: true,

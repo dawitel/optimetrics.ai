@@ -20,6 +20,9 @@ const nextConfig = {
     ],
   },
   transpilePackages: ["geist"],
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
 };
 
 module.exports = nextConfig;

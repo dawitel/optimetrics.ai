@@ -13,7 +13,22 @@ export async function getReports(userId: string): Promise<Report[]> {
         },
       },
       seoReports: {
-        include: { keywordRankings: true },
+        include: {
+          keywordRankings: {
+            include: {
+              keyword: {
+                include: {
+                  domain: {
+                    include: {
+                      tasks: true,
+                    },
+                  },
+                  rankings: true,
+                },
+              },
+            },
+          },
+        },
       },
       reviews: true,
     },
@@ -28,10 +43,26 @@ export async function getReport(reportId: string): Promise<Report | null> {
       domain: {
         include: {
           tasks: true,
+          keywords: true,
         },
       },
       seoReports: {
-        include: { keywordRankings: true },
+        include: {
+          keywordRankings: {
+            include: {
+              keyword: {
+                include: {
+                  domain: {
+                    include: {
+                      tasks: true,
+                    },
+                  },
+                  rankings: true,
+                },
+              },
+            },
+          },
+        },
       },
       reviews: true,
     },

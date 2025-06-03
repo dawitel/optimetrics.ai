@@ -96,60 +96,63 @@ export default function FeedbackViewClient({ report, isLoading }: Props) {
     );
   }
 
-  const isSeoReport = report.type === "SEO";
-  const hasFeedback = report.Feedback && report.Feedback.length > 0;
-  const feedback = hasFeedback ? report.Feedback[0] : null;
+  const isSeoReport = report?.type === "SEO";
+  const hasFeedback = report?.Feedback && report.Feedback.length > 0;
+  const feedback =
+    report?.Feedback && report.Feedback.length > 0 ? report.Feedback[0] : null;
 
-  const metrics = isSeoReport
-    ? [
-        {
-          key: "organicTrafficRating",
-          label: "Organic Traffic",
-          value: report.seoReports[0]?.organicTraffic,
-        },
-        {
-          key: "organicKeywordsRating",
-          label: "Organic Keywords",
-          value: report.seoReports[0]?.organicKeywords,
-        },
-        {
-          key: "siteAuditScoreRating",
-          label: "Site Audit Score",
-          value: report.seoReports[0]?.siteAuditScore,
-        },
-        {
-          key: "backlinksRating",
-          label: "Backlinks",
-          value: report.seoReports[0]?.backlinks,
-        },
-      ]
-    : [
-        {
-          key: "averageRatingRating",
-          label: "Average Rating",
-          value:
-            report.reviews.reduce((sum, r) => sum + r.rating, 0) /
-            (report.reviews.length || 1),
-        },
-        {
-          key: "totalReviewsRating",
-          label: "Total Reviews",
-          value: report.reviews.length,
-        },
-        {
-          key: "positiveSentimentRating",
-          label: "Positive Sentiment",
-          value: report.reviews.filter((r) => r.sentiment === "POSITIVE")
-            .length,
-        },
-        {
-          key: "negativeSentimentRating",
-          label: "Negative Sentiment",
-          value: report.reviews.filter((r) => r.sentiment === "NEGATIVE")
-            .length,
-        },
-      ];
-
+  const metrics =
+    report && isSeoReport
+      ? [
+          {
+            key: "organicTrafficRating",
+            label: "Organic Traffic",
+            value: report.seoReports[0]?.organicTraffic,
+          },
+          {
+            key: "organicKeywordsRating",
+            label: "Organic Keywords",
+            value: report.seoReports[0]?.organicKeywords,
+          },
+          {
+            key: "siteAuditScoreRating",
+            label: "Site Audit Score",
+            value: report.seoReports[0]?.siteAuditScore,
+          },
+          {
+            key: "backlinksRating",
+            label: "Backlinks",
+            value: report.seoReports[0]?.backlinks,
+          },
+        ]
+      : report
+        ? [
+            {
+              key: "averageRatingRating",
+              label: "Average Rating",
+              value:
+                report.reviews.reduce((sum, r) => sum + r.rating, 0) /
+                (report.reviews.length || 1),
+            },
+            {
+              key: "totalReviewsRating",
+              label: "Total Reviews",
+              value: report.reviews.length,
+            },
+            {
+              key: "positiveSentimentRating",
+              label: "Positive Sentiment",
+              value: report.reviews.filter((r) => r.sentiment === "POSITIVE")
+                .length,
+            },
+            {
+              key: "negativeSentimentRating",
+              label: "Negative Sentiment",
+              value: report.reviews.filter((r) => r.sentiment === "NEGATIVE")
+                .length,
+            },
+          ]
+        : [];
   return (
     <PageContainer>
       <div className="flex flex-1 flex-col space-y-8 bg-gray-50 dark:bg-gray-900 transition-colors duration-300 p-10 rounded-lg">

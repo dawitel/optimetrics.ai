@@ -48,10 +48,20 @@ export interface KeywordRanking {
 export interface Keyword {
   id: string;
   domainId: string;
+  domain: Domain;
   keyword?: string | null;
   searchVolume?: number | null;
   keywordEfficiency?: number | null;
-  rankings: KeywordRanking[];
+  rankings?: {
+    id: string;
+    date: Date;
+    createdAt: Date;
+    updatedAt: Date;
+    keywordId: string;
+    seoReportId: string;
+    position?: number | null;
+    region?: string | null;
+  }[];
 }
 
 export interface SeoReport {

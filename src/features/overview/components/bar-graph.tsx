@@ -21,7 +21,7 @@ const chartConfig = {
   views: {
     label: "Page Views",
   },
-  desktop: {
+  value: {
     label: "Desktop",
     color: "var(--chart-1)",
   },
@@ -33,11 +33,11 @@ interface Props {
 
 export function BarGraph({ data }: Props) {
   const [activeChart, setActiveChart] =
-    React.useState<keyof typeof chartConfig>("desktop");
+    React.useState<keyof typeof chartConfig>("value");
 
   const total = React.useMemo(
     () => ({
-      desktop: data ? data.reduce((acc, curr) => acc + curr.value, 0) : 0,
+      value: data ? data.reduce((acc, curr) => acc + curr.value, 0) : 0,
     }),
     [data],
   );
@@ -62,7 +62,7 @@ export function BarGraph({ data }: Props) {
           </CardDescription>
         </div>
         <div className="flex">
-          {["desktop"].map((key) => {
+          {["value"].map((key) => {
             const chart = key as keyof typeof chartConfig;
             if (!chart || total[key as keyof typeof total] === 0) return null;
             return (

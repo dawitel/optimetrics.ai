@@ -5,10 +5,14 @@ import { Report } from "types";
 import ReportViewClient from "@/features/reports/components/ReportViewClient";
 
 export default async function ReportViewPage({
-  params,
+  searchParams,
 }: {
-  params: { id: string };
+  searchParams: Promise<{
+    id?: string;
+    [key: string]: string | undefined;
+  }>;
 }) {
+  const params = await searchParams;
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -27,7 +31,7 @@ export default async function ReportViewPage({
   let isLoading = true;
 
   try {
-    report = await getReport(params.id);
+    report = await getReport(params.id!);
     isLoading = false;
   } catch (error) {
     console.error("Failed to fetch report:", error);

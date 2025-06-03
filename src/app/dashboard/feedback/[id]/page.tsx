@@ -2,17 +2,20 @@ import { getReport } from "@/actions/feedback-actions";
 import FeedbackViewClient from "@/features/feedback/components/FeedbackViewClient";
 
 export default async function FeedbackViewPage({
-  params,
+  searchParams,
 }: {
-  params: { id: string };
+  searchParams: Promise<{
+    id?: string;
+    [key: string]: string | undefined;
+  }>;
 }) {
-  const { id } = await params;
+  const params = await searchParams;
 
   let report = null;
   let isLoading = true;
 
   try {
-    report = await getReport(id);
+    report = await getReport(params.id!);
     isLoading = false;
   } catch (error) {
     console.error("Failed to fetch report:", error);

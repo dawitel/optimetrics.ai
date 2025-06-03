@@ -1,5 +1,7 @@
 run:
 	@pnpm run dev
+start:
+	@pnpm run build
 pformat:
 	@pnpx prisma format
 pgenerate:

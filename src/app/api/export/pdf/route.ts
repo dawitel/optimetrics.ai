@@ -1,12 +1,18 @@
 import { getReport } from "@/actions/report";
 import { NextResponse } from "next/server";
 
-export async function GET(
-  request: Request,
-  { params }: { params: { reportId: string } },
-) {
-  const reportId = params.reportId;
+export async function GET(request: Request) {
   try {
+    const body = await request.json();
+    const reportId = body.reportId;
+
+    if (!reportId) {
+      return NextResponse.json(
+        { error: "Report ID is required in the request body" },
+        { status: 400 },
+      );
+    }
+
     const report = await getReport(reportId);
     if (!report) {
       return NextResponse.json({ error: "Report not found" }, { status: 404 });

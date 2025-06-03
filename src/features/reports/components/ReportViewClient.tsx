@@ -86,12 +86,34 @@ export default function ReportViewClient({ report, isLoading }: Props) {
     }
   };
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     setIsExporting(true);
     try {
       toast.info("PDF export is being prepared...");
-      window.open(`/api/export/pdf/${report?.id}`, "_blank");
-      toast.success("PDF export started");
+
+      const response = await fetch(`/api/export/pdf`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ reportId: report?.id }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to export PDF");
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${report?.title}-${report?.type}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+
+      toast.success("PDF exported successfully");
     } catch (error) {
       toast.error("Failed to export PDF");
       console.error(error);

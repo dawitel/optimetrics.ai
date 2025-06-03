@@ -42,6 +42,7 @@ export interface KeywordRanking {
   position?: number | null;
   region?: string | null;
   date: Date;
+  keyword: Keyword;
 }
 
 export interface Keyword {

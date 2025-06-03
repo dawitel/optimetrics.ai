@@ -42,8 +42,9 @@ const projectSchema = z.object({
     .max(50, "Project name must be less than 50 characters"),
   description: z
     .string()
-    .max(0, "Description must be maximum 500 characters long")
-    .optional(),
+    .min(10, "Description must be minimum 10 characters long")
+    .max(200, "Description must be maximum 200 characters long"),
+
   userId: z.string().min(1, "User ID is required"),
 });
 
@@ -237,6 +238,7 @@ export function ClientOverView({
                   onChange={(e) => setProjectDescription(e.target.value)}
                   className="col-span-3"
                   placeholder="Enter project description (optional)"
+                  maxLength={200}
                 />
               </div>
             </div>

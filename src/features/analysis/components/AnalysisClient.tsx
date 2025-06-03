@@ -39,7 +39,8 @@ const projectSchema = z.object({
     .max(50, "Project name must be less than 50 characters"),
   description: z
     .string()
-    .max(500, "Description must be less than 500 characters")
+    .min(10, "Description must be at least 10 characters long")
+    .max(200, "Description must be less than 200 characters")
     .optional(),
   userId: z.string().min(1, "User ID is required"),
 });
@@ -127,7 +128,7 @@ export default function AnalysisClient({
     } catch (error) {
       if (error instanceof z.ZodError) {
         const errorMessages = error.errors.map((err) => err.message).join(", ");
-        toast.error(`Validation error: ${errorMessages}`);
+        toast.error(`${errorMessages}`);
       } else {
         console.error("Failed to create project:", error);
         toast.error("Failed to create project. Please try again.");
@@ -186,6 +187,7 @@ export default function AnalysisClient({
                   onChange={(e) => setProjectDescription(e.target.value)}
                   className="col-span-3"
                   placeholder="Enter project description (optional)"
+                  maxLength={200}
                 />
               </div>
             </div>

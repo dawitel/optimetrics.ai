@@ -81,7 +81,7 @@ function generateLatexReport(report: any) {
 \\end{tabular}
 
 % Adding section for data
-\\section*{${report.type === "SEO" ? "SEO Metrics" : "Review Metrics"}
+\\section*{${report.type === "SEO" ? "SEO Metrics" : "Review Metrics"}}
 ${
   report.type === "SEO"
     ? `
@@ -149,7 +149,7 @@ ${report.reviews
   .slice(0, 5)
   .map(
     (r: any) =>
-      `\\item ${r.authorName || "Anonymous"}: ${r.content || "No content"} (Rating: ${r.rating.toFixed(1)}`,
+      `\\item ${r.authorName || "Anonymous"}: ${r.content || "No content"} (Rating: ${r.rating.toFixed(1)})`,
   )
   .join("\n")}
 \\end{itemize}

@@ -126,8 +126,8 @@ export function ClientOverView({
         setIsModalOpen(false);
         setProjectName("");
         setProjectDescription("");
+        router.refresh();
         toast.success("Project created successfully!");
-        router.push("/dashboard-overview");
       } else {
         throw new Error("Project creation failed");
       }

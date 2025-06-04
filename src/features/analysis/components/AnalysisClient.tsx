@@ -120,8 +120,8 @@ export default function AnalysisClient({
         setIsModalOpen(false);
         setProjectName("");
         setProjectDescription("");
+        router.push(`/dashboard/analysis`);
         toast.success("Project created successfully!");
-        router.push(`/dashboard/analysis/${newProject.id}`);
       } else {
         throw new Error("Project creation failed");
       }

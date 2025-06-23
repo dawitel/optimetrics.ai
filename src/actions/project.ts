@@ -1,7 +1,9 @@
 "use server";
 
+import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import {
   ChartDataPoint,
   DashboardOverviewData,
@@ -183,7 +185,6 @@ export async function onGetDashboardOverview(
               ? ((reviewAvg - prevReviewAvg) / prevReviewAvg) * 100
               : 0;
 
-          // SEO Performance: Use authorityScore
           const seoScore = latestReport.authorityScore || 50;
           const prevSeoScore = previousReport
             ? previousReport.authorityScore || 50
@@ -240,41 +241,40 @@ export async function onCreateDomain({
   url: string;
   projectId: string;
 }) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
   const domain = await prisma.domain.create({
     data: {
       url: url,
       projectId: projectId,
     },
   });
-  revalidatePath(`/dashboard/analytics/${projectId}`);
-  return domain;
-}
-
-export async function onCreateAnalysisTasks({
-  domainId,
-  type,
-}: {
-  domainId: string;
-  type: "complete" | "review";
-}) {
-  const taskTypes =
-    type === "complete" ? ["SEO_SCRAPE", "REVIEW_SCRAPE"] : ["REVIEW_SCRAPE"];
-  const tasks = await Promise.all(
-    taskTypes.map((taskType) =>
-      prisma.task.create({
-        data: {
-          type: taskType as "SEO_SCRAPE" | "REVIEW_SCRAPE",
-          status: "PENDING",
-          domainId,
-          payload: {},
-          priority: 0,
-          maxRetries: 3,
+  const apiUrl = process.env.API_SERVER_URL || "http://localhost:8080/api/v1";
+  try {
+    const response = await fetch(
+      `${apiUrl}/domains/${domain.id}/${session?.user?.id}/analyze`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-      }),
-    ),
-  );
-  revalidatePath("/dashboard/analytics");
-  return tasks;
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error("Failed to start analysis tasks");
+    }
+
+    revalidatePath(`/dashboard/analytics/${projectId}`);
+    revalidatePath("/dashboard/analytics");
+  } catch (error) {
+    console.error("Error starting analysis tasks:", error);
+    throw new Error("Failed to start analysis tasks");
+  }
+
+  return domain;
 }
 
 export async function onGetTasksForDomain(domainId: string) {

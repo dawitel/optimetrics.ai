@@ -2,12 +2,8 @@
 
 import PageContainer from "@/components/layout/page-container";
 import React, { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
-import {
-  onGetProject,
-  onCreateDomain,
-  onCreateAnalysisTasks,
-} from "@/actions/project";
+import { useParams } from "next/navigation";
+import { onGetProject, onCreateDomain } from "@/actions/project";
 import { toast } from "sonner";
 import { Loader2, Info, CheckCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,7 +27,6 @@ export default function AnalysisViewPage() {
   const [analysisType, setAnalysisType] = useState<"complete" | "review">(
     "complete",
   );
-  const router = useRouter();
   const [analytics, setAnalytics] = useState<{
     completedTasks: number;
     totalTasks: number;
@@ -83,22 +78,14 @@ export default function AnalysisViewPage() {
     }
     setIsSubmitting(true);
     try {
-      let currentDomainId = domainId;
-      if (!currentDomainId) {
-        const domain = await onCreateDomain({ url, projectId });
-        currentDomainId = domain.id;
-        setDomainId(domain.id);
-        toast.success("Domain added successfully");
-      }
-      await onCreateAnalysisTasks({
-        domainId: currentDomainId,
-        type: analysisType,
-      });
-      router.refresh();
+      const domain = await onCreateDomain({ url, projectId });
+      setDomainId(domain.id);
       setTriggerAnalysis(true);
-      toast.success("Analysis started");
+      const updatedProject = await onGetProject(projectId);
+      setProject(updatedProject);
+      toast.success("Domain added and analysis started");
     } catch (error) {
-      toast.error("Failed to start analysis");
+      toast.error("Failed to add domain or start analysis");
       console.error(error);
     } finally {
       setIsSubmitting(false);
@@ -320,15 +307,15 @@ function SkeletonLoader() {
       <div className="flex flex-1 flex-col space-y-6 bg-gray-50 dark:bg-gray-900 transition-colors duration-300 p-10 rounded-lg">
         <div className="flex justify-between items-center">
           <Skeleton className="h-10 w-[300px] bg-gray-200 dark:bg-gray-700" />
-          <Skeleton className="h-6 w-55px bg-gray-200 dark:bg-gray-800" />
+          <Skeleton className="h-6 w-[150px] bg-gray-200 dark:bg-gray-700" />
         </div>
-        <Skeleton className="h-5 w-4full-width0px bg-gray-200 dark:bg-gray-700" />
+        <Skeleton className="h-5 w-[400px] bg-gray-200 dark:bg-gray-700" />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
             <Card className="bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700">
               <CardHeader>
                 <div className="flex items-center gap-2">
-                  <Skeleton className="h-6 w-1150px bg-gray-200 dark:bg-gray-700" />
+                  <Skeleton className="h-6 w-[150px] bg-gray-200 dark:bg-gray-700" />
                   <Skeleton className="h-4 w-4 bg-gray-200 dark:bg-gray-700 rounded-full" />
                 </div>
               </CardHeader>
@@ -336,7 +323,7 @@ function SkeletonLoader() {
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">
                     <Skeleton className="h-5 w-5 bg-gray-200 dark:bg-gray-700 rounded-full" />
-                    <Skeleton className="h-4 w-1200px bg-gray-200 dark:bg-gray-700" />
+                    <Skeleton className="h-4 w-[200px] bg-gray-200 dark:bg-gray-700" />
                   </div>
                   <div className="flex items-center gap-4">
                     <Skeleton className="h-10 w-full bg-gray-200 dark:bg-gray-700" />
@@ -352,8 +339,8 @@ function SkeletonLoader() {
                       transition={{ delay: i * 0.1 }}
                     >
                       <div className="flex items-center justify-between">
-                        <Skeleton className="h-4 w-1120px bg-gray-200 dark:bg-gray-700" />
-                        <Skeleton className="h-4 w-180px bg-gray-200 dark:bg-gray-700" />
+                        <Skeleton className="h-4 w-[120px] bg-gray-200 dark:bg-gray-700" />
+                        <Skeleton className="h-4 w-[80px] bg-gray-200 dark:bg-gray-700" />
                       </div>
                       <Skeleton className="h-3 w-full bg-gray-200 dark:bg-gray-700 mt-2" />
                     </motion.div>
@@ -365,21 +352,21 @@ function SkeletonLoader() {
           <div className="space-y-6">
             <Card className="bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700">
               <CardHeader>
-                <Skeleton className="h-6 w-1150px bg-gray-200 dark:bg-gray-700" />
+                <Skeleton className="h-6 w-[150px] bg-gray-200 dark:bg-gray-700" />
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Skeleton className="h-4 w-1100px bg-gray-200 dark:bg-gray-700" />
+                  <Skeleton className="h-4 w-[100px] bg-gray-200 dark:bg-gray-700" />
                   <Skeleton className="h-3 w-full bg-gray-200 dark:bg-gray-700 mt-2" />
-                  <Skeleton className="h-3 w-1150px bg-gray-200 dark:bg-gray-700 mt-1" />
+                  <Skeleton className="h-3 w-[150px] bg-gray-200 dark:bg-gray-700 mt-1" />
                 </div>
                 <div>
-                  <Skeleton className="h-4 w-1100px bg-gray-200 dark:bg-gray-700" />
-                  <Skeleton className="h-4 w-1120px bg-gray-200 dark:bg-gray-700 mt-1" />
+                  <Skeleton className="h-4 w-[100px] bg-gray-200 dark:bg-gray-700" />
+                  <Skeleton className="h-4 w-[120px] bg-gray-200 dark:bg-gray-700 mt-1" />
                 </div>
                 <div>
-                  <Skeleton className="h-4 w-180px bg-gray-200 dark:bg-gray-700" />
-                  <Skeleton className="h-4 w-1100px bg-gray-200 dark:bg-gray-700 mt-1" />
+                  <Skeleton className="h-4 w-[80px] bg-gray-200 dark:bg-gray-700" />
+                  <Skeleton className="h-4 w-[100px] bg-gray-200 dark:bg-gray-700 mt-1" />
                 </div>
               </CardContent>
             </Card>

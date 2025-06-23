@@ -53,6 +53,22 @@ enum TaskType {
   REVIEW_SCRAPE
 }
 
+enum TaskStage {
+  SITE_FINDING
+  TLS_SSL_CHECKS
+  CONFIGURATION_LOADING
+  SCRAPING
+  AI_ANALYSIS
+  REPORT_GENERATION
+
+  SOURCE_IDENTIFICATION
+  SCRAPING_TRUSTPILOT
+  SCRAPING_GOOGLE
+  NORMALIZATION
+  AI_SENTIMENT_ANALYSIS
+  REVIEW_REPORT_GENERATION
+}
+
 enum ReviewSource {
   TRUSTPILOT
   GOOGLE
@@ -317,6 +333,7 @@ model Domain {
 model Task {
   id           String     @id @default(uuid())
   type         TaskType
+  stage        TaskStage?
   status       TaskStatus @default(PENDING)
   payload      Json
   domainId     String

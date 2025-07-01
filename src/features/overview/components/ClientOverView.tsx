@@ -44,10 +44,7 @@ const projectSchema = z.object({
     .string()
     .min(3, "Project name must be at least 3 characters long")
     .max(50, "Project name must be less than 50 characters"),
-  description: z
-    .string()
-    .min(10, "Description must be minimum 10 characters long")
-    .max(200, "Description must be maximum 200 characters long"),
+  description: z.string().optional(),
 
   userId: z.string().min(1, "User ID is required"),
 });

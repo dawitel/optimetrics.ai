@@ -23,5 +23,14 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard", "/pricing", "/auth/verify-2fa", "/auth/verify-totp"],
+  matcher: [
+    "/dashboard/overview",
+    "/dashboard/analysis",
+    "/dashboard/reports",
+    "/dashboard/feedback",
+    "/dashboard/settings",
+    "/pricing",
+    "/auth/verify-2fa",
+    "/auth/verify-totp",
+  ],
 };

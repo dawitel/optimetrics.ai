@@ -6,7 +6,7 @@ export const authClient = createAuthClient({
   plugins: [
     twoFactorClient({
       onTwoFactorRedirect() {
-        window.location.href = "/auth/sign-in";
+        window.location.href = "/auth/verify-totp";
       },
     }),
   ],

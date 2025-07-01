@@ -18,6 +18,7 @@ import { ChartDataPoint, Report, Review, ReviewAggregateData } from "types";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RecentReviews } from "@/features/overview/components/recent-reviews";
+import { useParams } from "next/navigation";
 
 const TopKeywords: React.FC<{
   keywords: { keyword: string; position: number; searchVolume: number }[];
@@ -68,6 +69,9 @@ interface Props {
 }
 
 export default function ReportViewClient({ report, isLoading }: Props) {
+  const params = useParams();
+  const reportId = params.id as string;
+
   const [isExporting, setIsExporting] = useState(false);
 
   const handleExportCSV = async () => {

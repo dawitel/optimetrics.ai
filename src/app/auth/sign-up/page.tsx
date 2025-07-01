@@ -6,6 +6,6 @@ export const metadata: Metadata = {
   description: "Sign Up to Optimetrics.ai",
 };
 
-export default async function Page() {
+export default function Page() {
   return <SignUpForm />;
 }

@@ -12,7 +12,6 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import SiteUrlForm from "@/features/analysis/components/SiteUrlForm";
 import ProgressDisplay from "@/features/analysis/components/ProgressDisplay";
-import ReviewProgressDisplay from "@/features/analysis/components/ReviewProgressDisplay";
 import { Skeleton } from "@/components/ui/skeleton";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -177,37 +176,26 @@ export default function AnalysisViewPage() {
                       </Button>
                     </motion.div>
                     <AnimatePresence mode="wait">
-                      {analysisType === "complete" ? (
-                        <motion.div
-                          key="complete"
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, x: 20 }}
-                          transition={{ duration: 0.3 }}
-                        >
-                          <ProgressDisplay
-                            triggerAnalysis={triggerAnalysis}
-                            onReset={handleReset}
-                            domainId={domainId}
-                            taskType={["SEO_SCRAPE", "REVIEW_SCRAPE"]}
-                          />
-                        </motion.div>
-                      ) : (
-                        <motion.div
-                          key="review"
-                          initial={{ opacity: 0, x: 20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, x: -20 }}
-                          transition={{ duration: 0.3 }}
-                        >
-                          <ReviewProgressDisplay
-                            triggerAnalysis={triggerAnalysis}
-                            onReset={handleReset}
-                            domainId={domainId}
-                            taskType={["REVIEW_SCRAPE"]}
-                          />
-                        </motion.div>
-                      )}
+                      <motion.div
+                        key={analysisType}
+                        initial={{
+                          opacity: 0,
+                          x: analysisType === "complete" ? -20 : 20,
+                        }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{
+                          opacity: 0,
+                          x: analysisType === "complete" ? 20 : -20,
+                        }}
+                        transition={{ duration: 0.3 }}
+                      >
+                        <ProgressDisplay
+                          triggerAnalysis={triggerAnalysis}
+                          onReset={handleReset}
+                          domainId={domainId}
+                          analysisType={analysisType}
+                        />
+                      </motion.div>
                     </AnimatePresence>
                   </div>
                 ) : (

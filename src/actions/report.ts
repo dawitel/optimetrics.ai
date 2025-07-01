@@ -1,6 +1,11 @@
+"use server";
+
 import prisma from "@/lib/db";
 import { Report } from "types";
 import Papa from "papaparse";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 
 export async function getReports(userId: string): Promise<Report[]> {
   if (!userId) throw new Error("User ID is required");
@@ -103,4 +108,61 @@ export async function exportReportToCSV(report: Report): Promise<string> {
     }));
   }
   return Papa.unparse(data);
+}
+
+export async function onArchiveReport(reportId: string) {
+  try {
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    });
+
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized");
+    }
+
+    const report = await prisma.report.update({
+      where: {
+        id: reportId,
+        userId: session.user.id,
+      },
+      data: {
+        isArchived: true,
+      },
+    });
+
+    revalidatePath("/dashboard/reports");
+
+    return report;
+  } catch (error) {
+    console.error("Error archiving report:", error);
+    throw new Error("Failed to archive report");
+  }
+}
+
+export async function onUnarchiveReport(reportId: string) {
+  try {
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    });
+
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized");
+    }
+
+    const report = await prisma.report.update({
+      where: {
+        id: reportId,
+        userId: session.user.id,
+      },
+      data: {
+        isArchived: false,
+      },
+    });
+
+    revalidatePath("/dashboard/reports");
+    return report;
+  } catch (error) {
+    console.error("Error unarchiving report:", error);
+    throw new Error("Failed to unarchive report");
+  }
 }

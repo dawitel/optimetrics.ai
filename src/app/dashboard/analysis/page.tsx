@@ -2,6 +2,8 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { onGetProjects } from "@/actions/project";
 import AnalysisClient from "@/features/analysis/components/AnalysisClient";
+import { getUserProfile } from "@/actions/profile";
+import { getFeatureFlag } from "@/actions/feature-flags";
 
 export default async function AnalysisPage() {
   const session = await auth.api.getSession({
@@ -17,8 +19,15 @@ export default async function AnalysisPage() {
       </div>
     );
   }
-
   const projects = await onGetProjects(session.user.id);
+  const userProfile = await getUserProfile(session?.user.id);
+  const featureFlag = await getFeatureFlag("SEO Scraping");
 
-  return <AnalysisClient projects={projects} user={session} />;
+  return (
+    <AnalysisClient
+      projects={projects}
+      user={userProfile}
+      isSeoScrapingEnabled={featureFlag.enabled}
+    />
+  );
 }

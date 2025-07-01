@@ -20,7 +20,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CardSkeleton } from "./CardSkeleton";
 import { Heart, Loader2, Star, Users } from "lucide-react";
 import { onCreateProject, onGetProject } from "@/actions/project";
-import { DashboardOverviewData, UserSession } from "../../../../types";
+import {
+  DashboardOverviewData,
+  UserProfile,
+  UserSession,
+} from "../../../../types";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -53,6 +57,7 @@ interface ClientOverViewProps {
   session: UserSession;
   isModalOpen?: boolean;
   projectId?: string;
+  userProfile: UserProfile;
 }
 
 export function ClientOverView({
@@ -60,6 +65,7 @@ export function ClientOverView({
   session,
   isModalOpen: initialModalOpen = false,
   projectId,
+  userProfile,
 }: ClientOverViewProps) {
   const [selectedProject, setSelectedProject] = useState<any>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<
@@ -360,23 +366,19 @@ export function ClientOverView({
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-7 mt-10">
               <div className="col-span-1 md:col-span-1 lg:col-span-3 flex flex-col gap-4">
-                <BarGraph data={selectedProject.chartData || null} />
+                <BarGraph
+                  data={selectedProject.chartData || null}
+                  userPlan={userProfile.Subscription?.plan?.name}
+                  session={userProfile}
+                />
                 <Button className="w-fit dark:text-black">
-                  <Link
-                    href={`/dashboard/analysis?projectId=${selectedProject.project.id}&type=complete`}
-                  >
-                    Run Analysis
-                  </Link>
+                  <Link href={`/dashboard/analysis`}>Run Analysis</Link>
                 </Button>
               </div>
               <div className="col-span-1 md:col-span-1 lg:col-span-4 flex flex-col gap-4">
                 <RecentReviews reviews={selectedProject.reviews || null} />
                 <Button className="w-fit dark:text-black">
-                  <Link
-                    href={`/dashboard/analysis?projectId=${selectedProject.project.id}&type=review`}
-                  >
-                    Aggregate Reviews
-                  </Link>
+                  <Link href={`/dashboard/analysis`}>Aggregate Reviews</Link>
                 </Button>
               </div>
             </div>

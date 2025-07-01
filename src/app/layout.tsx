@@ -5,6 +5,7 @@ import { Lato } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import Tracker from "@/components/tracker";
 
 export const metadata: Metadata = {
   title: "Optimetrics AI",
@@ -36,6 +37,7 @@ export default async function RootLayout({
           <NextTopLoader showSpinner={false} />
           <NuqsAdapter>
             <Toaster />
+            <Tracker />
             {children}
           </NuqsAdapter>
         </ThemeProvider>

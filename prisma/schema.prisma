@@ -46,6 +46,7 @@ enum TaskStatus {
   COMPLETED
   FAILED
   RETRY
+  CANCELED
 }
 
 enum TaskType {
@@ -86,6 +87,7 @@ enum SubscriptionStatus {
 
 enum NotificationPreference {
   EMAIL
+  PUSH
   SMS
   NONE
 }
@@ -104,20 +106,32 @@ enum ReportType {
   REVIEW
 }
 
+enum NotificationLevel {
+  INFO
+  WARNING
+  ERROR
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
 model User {
-  id               String        @id @default(uuid())
-  email            String        @unique
+  id               String         @id @default(uuid())
+  email            String         @unique
   name             String?
   password         String?
-  emailVerified    Boolean       @default(false)
+  emailVerified    Boolean        @default(false)
   image            String?
   totpSecret       String?
-  twoFactorEnabled Boolean       @default(false)
-  backupCodes      Json          @default("[]")
+  twoFactorEnabled Boolean        @default(false)
+  backupCodes      Json           @default("[]")
   sessions         Session[]
   accounts         Account[]
-  status           UserStatus    @default(ACTIVE)
-  roles            Role[]
+  status           UserStatus     @default(ACTIVE)
+  role             UserRole       @default(USER)
   Subscription     Subscription?
   profile          Profile?
   projects         Project[]
@@ -125,23 +139,72 @@ model User {
   reports          Report[]
   AuthMethod       AuthMethod[]
   TwoFactor        TwoFactor?
+  notifications    Notification[]
 
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  Feedback  Feedback[]
+  notificationsOff      Boolean             @default(false)
+  emailnotificationsOff Boolean             @default(false)
+  pushnotificationsOff  Boolean             @default(false)
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  Feedback              Feedback[]
+  ApiKey                ApiKey[]
+  FeatureFlagChanges    FeatureFlagChange[]
+  SupportTicket         SupportTicket[]
 
   @@index([email])
 }
 
+model AppConfig {
+  id                 String   @id @default(cuid())
+  maintenanceMode    Boolean  @default(false)
+  maintenanceMessage String?  @default("The application is undergoing scheduled maintenance.")
+  appVersion         String?  @default("1.0.0")
+  updatedBy          String?  @default("SYSTEM")
+  updatedAt          DateTime @updatedAt
+  createdAt          DateTime @default(now())
+}
+
+model NotificationConfig {
+  id                    String   @id @default(cuid())
+  notificationsOff      Boolean  @default(false)
+  emailnotificationsOff Boolean  @default(false)
+  pushnotificationsOff  Boolean  @default(false)
+  enabled               Boolean  @default(true)
+  updatedBy             String?  @default("SYSTEM")
+  updatedAt             DateTime @updatedAt
+  createdAt             DateTime @default(now())
+}
+
+model FeatureFlag {
+  id          String              @id @default(cuid())
+  name        String              @unique
+  enabled     Boolean             @default(false)
+  description String?
+  updatedBy   String?             @default("SYSTEM")
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  changes     FeatureFlagChange[]
+}
+
+model FeatureFlagChange {
+  id            String      @id @default(cuid())
+  featureFlagId String
+  featureFlag   FeatureFlag @relation(fields: [featureFlagId], references: [id], onDelete: Cascade)
+  enabled       Boolean
+  reason        String
+  updatedBy     String
+  user          User        @relation(fields: [updatedBy], references: [id])
+  createdAt     DateTime    @default(now())
+}
+
 model TwoFactor {
-  id          String @id
-  userId      String @unique
+  id          String   @id
+  userId      String   @unique
   secret      String
   backupCodes String
-  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model Verification {
@@ -149,9 +212,8 @@ model Verification {
   identifier String
   value      String
   expiresAt  DateTime
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 model Session {
@@ -203,9 +265,8 @@ model Profile {
   city                   City?                  @relation(fields: [cityId], references: [id])
   notificationPreference NotificationPreference @default(EMAIL)
   languagePreference     LanguagePreference     @default(EN)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
 }
 
 model Country {
@@ -241,36 +302,14 @@ model AuthMethod {
   @@unique([provider, providerId])
 }
 
-model Role {
-  id          String       @id @default(cuid())
-  name        String       @unique
-  description String       @default("")
-  users       User[]
-  permissions Permission[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Permission {
-  id          String      @id @default(cuid())
-  entity      String
-  action      String
-  access      AccessLevel
-  description String      @default("")
-  roles       Role[]
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-
-  @@unique([action, entity, access])
-}
-
 model Plan {
   id            String         @id @unique
   name          String
   description   String?
   prices        Price[]
   subscriptions Subscription[]
+  active        Boolean        @default(true)
+  updatedBy     String?        @default("SYSTEM")
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 }
@@ -282,7 +321,9 @@ model Price {
   amount        Int
   currency      Currency
   interval      Interval
+  active        Boolean        @default(true)
   subscriptions Subscription[]
+  updatedBy     String?        @default("SYSTEM")
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 }
@@ -306,28 +347,33 @@ model Subscription {
 }
 
 model Project {
-  id          String   @id @default(uuid())
-  name        String
-  description String?
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  domains     Domain[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String         @id @default(uuid())
+  name          String
+  description   String?
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  domains       Domain[]
+  isArchived    Boolean        @default(false)
+  notifications Notification[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 }
 
 model Domain {
-  id         String      @id @default(uuid())
-  url        String
-  projectId  String
-  project    Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  tasks      Task[]
-  seoReports SeoReport[]
-  keywords   Keyword[]
-  reviews    Review[]
-  reports    Report[]
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  id            String      @id @default(uuid())
+  url           String
+  projectId     String
+  project       Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks         Task[]
+  seoReports    SeoReport[]
+  keywords      Keyword[]
+  reviews       Review[]
+  reports       Report[]
+  visitors      Visitor[]
+  visitorsCount Int         @default(0)
+  createdAt     DateTime    @default(now())
+  lastVisitorAt DateTime?
+  updatedAt     DateTime    @updatedAt
 }
 
 model Task {
@@ -426,6 +472,7 @@ model Report {
   domainId   String
   domain     Domain      @relation(fields: [domainId], references: [id], onDelete: Cascade)
   userId     String
+  isArchived Boolean     @default(false)
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   seoReports SeoReport[] @relation
   reviews    Review[]    @relation
@@ -454,4 +501,105 @@ model Feedback {
   updatedAt               DateTime   @updatedAt
 
   @@unique([userId, reportId])
+}
+
+model Notification {
+  id        String            @id @default(uuid())
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String?
+  project   Project?          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  message   String
+  archived  Boolean           @default(false)
+  level     NotificationLevel
+  link      String?
+  isRead    Boolean           @default(false)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([userId])
+  @@index([projectId])
+}
+
+model AdminNotification {
+  id        String            @id @default(uuid())
+  message   String
+  archived  Boolean           @default(false)
+  level     NotificationLevel
+  link      String?
+  isRead    Boolean           @default(false)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+}
+
+model ApiKey {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  key       String    @unique
+  active    Boolean   @default(true)
+  lastUsed  DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([key])
+}
+
+model SupportTicket {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    String   @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED, CLOSED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Visitor {
+  id             String   @id @default(uuid())
+  domainId       String
+  domain         Domain   @relation(fields: [domainId], references: [id])
+  url            String
+  referrer       String?
+  userAgent      String
+  ipAddress      String?
+  timestamp      DateTime @default(now())
+  deviceType     String?
+  browserName    String?
+  browserVersion String?
+  osName         String?
+  osVersion      String?
+  screenWidth    Int?
+  screenHeight   Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([domainId])
+  @@index([timestamp])
+}
+
+model SiteVisitor {
+  id             String   @id @default(uuid())
+  referrer       String?
+  userAgent      String
+  ipAddress      String?
+  timestamp      DateTime @default(now())
+  deviceType     String?
+  browserName    String?
+  browserVersion String?
+  osName         String?
+  osVersion      String?
+  screenWidth    Int?
+  screenHeight   Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([timestamp])
 }

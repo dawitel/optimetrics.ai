@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 type CompProps = {};
+
 export default function ThemeToggle({}: CompProps) {
   const { setTheme } = useTheme();
   return (

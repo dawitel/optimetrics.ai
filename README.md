@@ -1,6 +1,25 @@
 
 # Directory Structure
 
+├── .husky
+│   └── _
+│       ├── .gitignore
+│       ├── applypatch-msg
+│       ├── commit-msg
+│       ├── h
+│       ├── husky.sh
+│       ├── post-applypatch
+│       ├── post-checkout
+│       ├── post-commit
+│       ├── post-merge
+│       ├── post-rewrite
+│       ├── pre-applypatch
+│       ├── pre-auto-gc
+│       ├── pre-commit
+│       ├── pre-merge-commit
+│       ├── pre-push
+│       ├── pre-rebase
+│       ├── prepare-commit-msg
 ├── prisma
 │   ├── schema.prisma
 │   ├── seed.ts
@@ -14,22 +33,23 @@
 ├── src
 │   ├── actions
 │   │   ├── authAction.ts
+│   │   ├── feedback-actions.ts
 │   │   ├── index.ts
+│   │   ├── notifications.ts
 │   │   ├── profile.ts
+│   │   ├── project.ts
+│   │   ├── report.ts
 │   │   ├── twofa.ts
 │   ├── app
 │   │   ├── api
 │   │   │   ├── auth
-│   │   │   │   ├── [...all]
-│   │   │   │   │   ├── route.ts
-│   │   │   │   ├── check-email
-│   │   │   │   │   ├── route.ts
-│   │   │   │   ├── send-otp
-│   │   │   │   │   ├── route.ts
-│   │   │   │   └── verify-otp
+│   │   │   │   └── [...all]
 │   │   │   │       ├── route.ts
-│   │   │   └── chapa
-│   │   │       └── webhook
+│   │   │   ├── chapa
+│   │   │   │   └── webhook
+│   │   │   │       ├── route.ts
+│   │   │   └── export
+│   │   │       └── pdf
 │   │   │           ├── route.ts
 │   │   ├── auth
 │   │   │   ├── error
@@ -38,29 +58,27 @@
 │   │   │   │   ├── page.tsx
 │   │   │   ├── sign-up
 │   │   │   │   ├── page.tsx
-│   │   │   └── verify-2fa
+│   │   │   ├── verify-2fa
+│   │   │   │   ├── page.tsx
+│   │   │   └── verify-totp
 │   │   │       ├── page.tsx
 │   │   ├── dashboard
 │   │   │   ├── analysis
+│   │   │   │   └── [id]
+│   │   │   │       ├── page.tsx
 │   │   │   │   ├── page.tsx
-│   │   │   ├── kanban
+│   │   │   ├── feedback
+│   │   │   │   └── [id]
+│   │   │   │       ├── page.tsx
 │   │   │   │   ├── page.tsx
 │   │   │   ├── overview
-│   │   │   │   ├── @bar_stats
-│   │   │   │   │   ├── error.tsx
-│   │   │   │   │   ├── loading.tsx
-│   │   │   │   │   ├── page.tsx
-│   │   │   │   └── @sales
-│   │   │   │       ├── error.tsx
-│   │   │   │       ├── loading.tsx
-│   │   │   │       ├── page.tsx
 │   │   │   │   ├── error.tsx
-│   │   │   │   ├── layout.tsx
-│   │   │   ├── product
-│   │   │   │   └── [productId]
-│   │   │   │       ├── page.tsx
 │   │   │   │   ├── page.tsx
-│   │   │   └── profile
+│   │   │   ├── profile
+│   │   │   │   ├── page.tsx
+│   │   │   └── reports
+│   │   │       └── [id]
+│   │   │           ├── page.tsx
 │   │   │       ├── page.tsx
 │   │   │   ├── layout.tsx
 │   │   │   ├── page.tsx
@@ -76,6 +94,8 @@
 │   │   │   ├── sign-in-form.tsx
 │   │   │   ├── sign-out-form.tsx
 │   │   │   ├── sign-up-form.tsx
+│   │   ├── charts
+│   │   │   ├── BarGraph.tsx
 │   │   ├── kbar
 │   │   │   ├── index.tsx
 │   │   │   ├── render-result.tsx
@@ -144,6 +164,7 @@
 │   │       ├── tabs.tsx
 │   │       ├── textarea.tsx
 │   │       ├── tooltip.tsx
+│   │   ├── Notifications.tsx
 │   │   ├── breadcrumbs.tsx
 │   │   ├── file-uploader.tsx
 │   │   ├── form-card-skeleton.tsx
@@ -164,7 +185,9 @@
 │   ├── features
 │   │   ├── analysis
 │   │   │   ├── components
+│   │   │   │   ├── AnalysisClient.tsx
 │   │   │   │   ├── ProgressDisplay.tsx
+│   │   │   │   ├── ReviewProgressDisplay.tsx
 │   │   │   │   ├── SiteUrlForm.tsx
 │   │   │   │   ├── analysis-view-page.tsx
 │   │   │   └── utils
@@ -173,8 +196,13 @@
 │   │   │       ├── google-auth-button.tsx
 │   │   │       ├── sigin-view.tsx
 │   │   │       ├── twofa-setup-form.tsx
+│   │   │       ├── twofa-verify-form.tsx
 │   │   │       ├── user-auth-form.tsx
 │   │   │       ├── user-totp-form.tsx
+│   │   ├── feedback
+│   │   │   └── components
+│   │   │       ├── FeedbackClient.tsx
+│   │   │       ├── FeedbackViewClient.tsx
 │   │   ├── kanban
 │   │   │   ├── components
 │   │   │   │   ├── board-column.tsx
@@ -189,34 +217,26 @@
 │   │   │       ├── store.ts
 │   │   ├── overview
 │   │   │   └── components
-│   │   │       ├── area-graph-skeleton.tsx
-│   │   │       ├── area-graph.tsx
+│   │   │       ├── CardSkeleton.tsx
+│   │   │       ├── ClientOverView.tsx
 │   │   │       ├── bar-graph-skeleton.tsx
 │   │   │       ├── bar-graph.tsx
-│   │   │       ├── overview.tsx
-│   │   │       ├── pie-graph-skeleton.tsx
-│   │   │       ├── pie-graph.tsx
-│   │   │       ├── recent-sales-skeleton.tsx
-│   │   │       ├── recent-sales.tsx
+│   │   │       ├── recent-reviews-skeleton.tsx
+│   │   │       ├── recent-reviews.tsx
 │   │   ├── payment
 │   │   │   └── components
 │   │   │       ├── PricingCard.tsx
-│   │   ├── products
-│   │   │   └── components
-│   │   │       └── product-tables
-│   │   │           ├── cell-action.tsx
-│   │   │           ├── columns.tsx
-│   │   │           ├── product-table-action.tsx
-│   │   │           ├── use-product-table-filters.tsx
-│   │   │       ├── product-form.tsx
-│   │   │       ├── product-listing.tsx
-│   │   │       ├── product-view-page.tsx
-│   │   └── profile
-│   │       ├── components
-│   │       │   ├── profile-create-form.tsx
-│   │       │   ├── profile-view-page.tsx
-│   │       └── utils
-│   │           ├── form-schema.ts
+│   │   │       ├── upgrade-plan-button.tsx
+│   │   ├── profile
+│   │   │   ├── components
+│   │   │   │   ├── profile-card.tsx
+│   │   │   │   ├── two-fa-modal.tsx
+│   │   │   └── utils
+│   │   │       ├── form-schema.ts
+│   │   └── reports
+│   │       └── components
+│   │           ├── ReportViewClient.tsx
+│   │           ├── ReportsClient.tsx
 │   ├── hooks
 │   │   ├── use-breadcrumbs.tsx
 │   │   ├── use-callback-ref.tsx
@@ -231,6 +251,7 @@
 │       ├── db.ts
 │       ├── logger.ts
 │       ├── searchparams.ts
+│       ├── types.ts
 │       ├── utils.ts
 │   ├── middleware.ts
 └── types

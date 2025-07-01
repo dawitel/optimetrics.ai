@@ -346,7 +346,6 @@ export async function updatePlanSubscription({
       return { success: false, error: "Selected plan is not available." };
     }
 
-    // Handle free plan (Standard) update
     if (
       planId === "plan_standard" &&
       priceId === "price_standard" &&
@@ -379,7 +378,6 @@ export async function updatePlanSubscription({
       return { success: true, redirectUrl: "/dashboard" };
     }
 
-    // Validate price for paid plans
     const price = await prisma.price.findUnique({
       where: { id: priceId },
       include: { plan: true },
@@ -389,7 +387,6 @@ export async function updatePlanSubscription({
       return { success: false, error: "Selected price is not available." };
     }
 
-    // Verify amount matches price
     if (price.amount !== amount) {
       logger.error("[updatePlanSubscription] Amount mismatch", {
         providedAmount: amount,
@@ -413,6 +410,7 @@ export async function updatePlanSubscription({
           amount,
           status: "PENDING",
           tx_ref: txRef,
+          upgrade: true,
         },
       },
       select: { id: true },

@@ -7,6 +7,31 @@ import {
   SubscriptionStatus,
 } from "@prisma/client";
 import { Session, User } from "better-auth/types";
+import { NotificationLevel } from "@prisma/client";
+
+export type ProjectStatus =
+  | "No Domain"
+  | "In Queue"
+  | "Analyzing"
+  | "Complete"
+  | "Failed";
+
+export type Notification = {
+  id: string;
+  userId: string;
+  projectId: string | null;
+  message: string;
+  level: NotificationLevel;
+  link: string | null;
+  isRead: boolean;
+  archived: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  project: {
+    id: string;
+    name: string;
+  } | null;
+};
 
 export interface Task {
   id: string;
@@ -17,7 +42,8 @@ export interface Task {
     | "PROCESSING"
     | "COMPLETED"
     | "FAILED"
-    | "RETRY";
+    | "RETRY"
+    | "CANCELED";
 }
 
 export interface Domain {
@@ -30,6 +56,7 @@ export interface Project {
   id: string;
   name: string;
   description?: string | null;
+  isArchived: boolean;
   createdAt: Date;
   userId: string;
   domains: Domain[];
@@ -129,6 +156,7 @@ export interface Report {
   createdAt: Date;
   updatedAt: Date;
   domain: Domain;
+  isArchived: boolean;
   seoReports: SeoReport[];
   reviews: Review[];
   Feedback?: Feedback[] | null;
@@ -230,6 +258,9 @@ export interface UserProfile {
   createdAt: Date;
   updatedAt: Date;
   status: string;
+  notificationsOff: boolean;
+  emailnotificationsOff: boolean;
+  pushnotificationsOff: boolean;
   Subscription?: {
     id: string;
     status: SubscriptionStatus;
@@ -265,4 +296,16 @@ export interface UserProfile {
       name: string;
     } | null;
   } | null;
+  ApiKey:
+    | {
+        id: string;
+        userId: string;
+        name: string;
+        key: string;
+        active: boolean;
+        lastUsed?: Date;
+        createdAt: Date;
+        updatedAt: Date;
+      }[]
+    | null;
 }

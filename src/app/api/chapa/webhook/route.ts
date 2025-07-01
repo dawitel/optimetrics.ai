@@ -1,9 +1,12 @@
-// src/app/api/chapa/webhook/route.ts
 "use server";
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import logger from "@/lib/logger";
+import {
+  createAdminNotification,
+  createNotification,
+} from "@/actions/notifications";
 
 export async function GET(request: Request) {
   const startTime = Date.now();
@@ -53,10 +56,8 @@ async function handleWebhook(
           equals: trx_ref,
         },
       },
-      select: {
-        id: true,
-        billingInfo: true,
-        status: true,
+      include: {
+        plan: true,
       },
     });
 
@@ -71,8 +72,11 @@ async function handleWebhook(
     const billingInfo = subscription.billingInfo as {
       tx_ref: string;
       chapa_ref_id?: string | null;
+      is_upgrade?: boolean;
       [key: string]: any;
     } | null;
+
+    const isUpgrade = billingInfo?.is_upgrade === true;
 
     const updatedBillingInfo = {
       ...billingInfo,
@@ -91,9 +95,29 @@ async function handleWebhook(
         },
       });
 
+      const notificationMessage = isUpgrade
+        ? `You have successfully upgraded to ${subscription.plan.name} plan`
+        : `You have successfully subscribed to ${subscription.plan.name} plan`;
+
+      const adminNotificationMessage = isUpgrade
+        ? `A user has upgraded to ${subscription.plan.name} plan`
+        : `A user has subscribed to ${subscription.plan.name} plan`;
+
+      await createNotification({
+        message: notificationMessage,
+        userId: subscription.userId,
+        level: "INFO",
+      });
+
+      await createAdminNotification({
+        message: adminNotificationMessage,
+        level: "INFO",
+      });
+
       logger.info("Payment verified", {
         trx_ref,
         subscriptionId: subscription.id,
+        isUpgrade,
       });
     } else {
       await prisma.subscription.update({
@@ -105,7 +129,7 @@ async function handleWebhook(
         },
       });
 
-      logger.error("Payment failed", { trx_ref, status });
+      logger.error("Payment failed", { trx_ref, status, isUpgrade });
     }
 
     return NextResponse.json(

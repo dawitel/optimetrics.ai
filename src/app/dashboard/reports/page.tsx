@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { getReports } from "@/actions/report";
 import { Report } from "types";
 import ReportsClient from "@/features/reports/components/ReportsClient";
+import { getUserProfile } from "@/actions/profile";
 
 export default async function ReportsPage() {
   const session = await auth.api.getSession({
@@ -29,6 +30,9 @@ export default async function ReportsPage() {
     console.error("Failed to fetch reports:", error);
     isLoading = false;
   }
+  const userProfile = await getUserProfile(session?.user.id);
 
-  return <ReportsClient reports={reports} isLoading={isLoading} />;
+  return (
+    <ReportsClient reports={reports} isLoading={isLoading} user={userProfile} />
+  );
 }

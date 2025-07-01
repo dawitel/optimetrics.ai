@@ -8,6 +8,7 @@ import { onGetTasksForDomain } from "@/actions/project";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle, AlertCircle, Clock, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
+import { useRouter } from "next/navigation";
 
 interface TaskProgress {
   name: string;
@@ -19,15 +20,14 @@ interface ReviewProgressDisplayProps {
   triggerAnalysis: boolean;
   onReset: () => void;
   domainId: string | null;
-  taskType: "REVIEW_SCRAPE"[];
 }
 
 export default function ReviewProgressDisplay({
   triggerAnalysis,
   domainId,
-  taskType,
   onReset,
 }: ReviewProgressDisplayProps) {
+  const router = useRouter();
   const [progress, setProgress] = useState<TaskProgress[]>([
     { name: "Source Identification", value: 0, status: "IN_QUEUE" },
     { name: "Review Scraping (Trustpilot)", value: 0, status: "IN_QUEUE" },
@@ -43,9 +43,7 @@ export default function ReviewProgressDisplay({
     const pollTasks = async () => {
       try {
         const tasks = await onGetTasksForDomain(domainId);
-        const reviewTasks = tasks.filter((t) =>
-          taskType.includes(t.type as any),
-        );
+        const reviewTasks = tasks;
 
         // Map tasks to progress stages
         const updateProgress = (tasks: any[]) => {
@@ -53,7 +51,7 @@ export default function ReviewProgressDisplay({
 
           // Stage 1: Source Identification
           const sourceTask = tasks.find(
-            (t) => t.payload?.stage === "source_identification",
+            (t) => t.stage === "SOURCE_IDENTIFICATION",
           );
           newProgress[0] = {
             ...newProgress[0],
@@ -64,8 +62,7 @@ export default function ReviewProgressDisplay({
           // Stage 2: Review Scraping (Trustpilot)
           const trustpilotTask = tasks.find(
             (t) =>
-              t.payload?.source === "TRUSTPILOT" &&
-              t.payload?.stage === "scraping",
+              t.source === "TRUSTPILOT" && t.stage === "SCRAPING_TRUSTPILOT",
           );
           newProgress[1] = {
             ...newProgress[1],
@@ -75,8 +72,7 @@ export default function ReviewProgressDisplay({
 
           // Stage 3: Review Scraping (Google)
           const googleTask = tasks.find(
-            (t) =>
-              t.payload?.source === "GOOGLE" && t.payload?.stage === "scraping",
+            (t) => t.source === "GOOGLE" && t.stage === "SCRAPING_GOOGLE",
           );
           newProgress[2] = {
             ...newProgress[2],
@@ -86,7 +82,7 @@ export default function ReviewProgressDisplay({
 
           // Stage 4: Data Normalization
           const normalizationTask = tasks.find(
-            (t) => t.payload?.stage === "normalization",
+            (t) => t.stage === "NORMALIZATION",
           );
           newProgress[3] = {
             ...newProgress[3],
@@ -96,7 +92,7 @@ export default function ReviewProgressDisplay({
 
           // Stage 5: AI Sentiment Analysis
           const aiAnalysisTask = tasks.find(
-            (t) => t.payload?.stage === "ai_analysis",
+            (t) => t.stage === "AI_SENTIMENT_ANALYSIS",
           );
           newProgress[4] = {
             ...newProgress[4],
@@ -106,7 +102,7 @@ export default function ReviewProgressDisplay({
 
           // Stage 6: Report Generation
           const reportTask = tasks.find(
-            (t) => t.payload?.stage === "report_generation",
+            (t) => t.stage === "REVIEW_REPORT_GENERATION",
           );
           newProgress[5] = {
             ...newProgress[5],
@@ -124,7 +120,7 @@ export default function ReviewProgressDisplay({
             toast.success("Review Analysis Complete! Report is ready.", {
               action: {
                 label: "View Report",
-                onClick: () => console.log("Navigate to report"),
+                onClick: () => router.push("/reports"),
               },
             });
             setTimeout(onReset, 2000);
@@ -144,7 +140,7 @@ export default function ReviewProgressDisplay({
     const interval = setInterval(pollTasks, 3000);
     pollTasks();
     return () => clearInterval(interval);
-  }, [triggerAnalysis, domainId, taskType, onReset]);
+  }, [triggerAnalysis, domainId, onReset]);
 
   const getProgressValue = (status?: string) => {
     switch (status) {

@@ -11,6 +11,116 @@ import {
   ReviewAggregateData,
 } from "types";
 
+export async function onArchiveProject(projectId: string) {
+  try {
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    });
+
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized");
+    }
+
+    const project = await prisma.project.update({
+      where: {
+        id: projectId,
+        userId: session.user.id,
+      },
+      data: {
+        isArchived: true,
+      },
+    });
+
+    revalidatePath("/dashboard/projects");
+    revalidatePath(`/dashboard/projects/${projectId}`);
+
+    return project;
+  } catch (error) {
+    console.error("Error archiving project:", error);
+    throw new Error("Failed to archive project");
+  }
+}
+
+export async function onUnarchiveProject(projectId: string) {
+  try {
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    });
+
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized");
+    }
+
+    const project = await prisma.project.update({
+      where: {
+        id: projectId,
+        userId: session.user.id,
+      },
+      data: {
+        isArchived: false,
+      },
+    });
+
+    revalidatePath("/dashboard/projects");
+    revalidatePath(`/dashboard/projects/${projectId}`);
+
+    return project;
+  } catch (error) {
+    console.error("Error unarchiving project:", error);
+    throw new Error("Failed to unarchive project");
+  }
+}
+
+export async function onGetArchivedProjects(
+  userId: string,
+): Promise<Project[]> {
+  if (!userId) {
+    throw new Error("User ID is required");
+  }
+
+  const projects = await prisma.project.findMany({
+    where: {
+      userId,
+      isArchived: true,
+    },
+    include: {
+      domains: {
+        include: {
+          tasks: {
+            orderBy: { createdAt: "asc" },
+          },
+        },
+      },
+    },
+  });
+
+  return projects;
+}
+
+export async function onGetActiveProjects(userId: string): Promise<Project[]> {
+  if (!userId) {
+    throw new Error("User ID is required");
+  }
+
+  const projects = await prisma.project.findMany({
+    where: {
+      userId,
+      isArchived: false,
+    },
+    include: {
+      domains: {
+        include: {
+          tasks: {
+            orderBy: { createdAt: "asc" },
+          },
+        },
+      },
+    },
+  });
+
+  return projects;
+}
+
 export async function onCreateProject({
   userId,
   description,
@@ -74,6 +184,58 @@ export async function onGetProject(projectId: string) {
   return project;
 }
 
+export async function onGetDomains(userId: string) {
+  try {
+    const projects = await prisma.project.findMany({
+      where: {
+        userId: userId,
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+    });
+
+    const domains = await prisma.domain.findMany({
+      where: {
+        projectId: {
+          in: projects.map((project) => project.id),
+        },
+      },
+      select: {
+        id: true,
+        url: true,
+        projectId: true,
+        visitorsCount: true,
+        lastVisitorAt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    const projectMap = new Map(
+      projects.map((project) => [project.id, project.name]),
+    );
+
+    return domains.map((domain) => ({
+      id: domain.id,
+      url: domain.url,
+      projectId: domain.projectId,
+      projectName: projectMap.get(domain.projectId) || "Unknown Project",
+      visitorsCount: domain.visitorsCount,
+      lastVisitorAt: domain.lastVisitorAt,
+      createdAt: domain.createdAt,
+      updatedAt: domain.updatedAt,
+    }));
+  } catch (error) {
+    console.error("Error fetching domains:", error);
+    throw error;
+  }
+}
+
 export async function onGetProjects(userId: string): Promise<Project[]> {
   if (!userId) {
     throw new Error("User ID is required");
@@ -86,10 +248,13 @@ export async function onGetProjects(userId: string): Promise<Project[]> {
       domains: {
         include: {
           tasks: {
-            orderBy: { createdAt: "desc" },
+            orderBy: { createdAt: "asc" },
           },
         },
       },
+    },
+    orderBy: {
+      createdAt: "desc",
     },
   });
   return projects;
@@ -115,6 +280,12 @@ export async function onGetDashboardOverview(
             orderBy: { reviewDate: "desc" },
             take: 5,
           },
+          visitors: {
+            orderBy: { createdAt: "asc" }, // Order by date ascending
+            select: {
+              createdAt: true,
+            },
+          },
         },
       },
     },
@@ -134,10 +305,24 @@ export async function onGetDashboardOverview(
 
       if (domain) {
         const seoReports = domain.seoReports;
-        chartData = seoReports.map((report) => ({
-          date: report.createdAt.toISOString().split("T")[0],
-          value: report.organicTraffic || Math.floor(Math.random() * 500),
+
+        const visitorCountByDate = domain.visitors.reduce(
+          (acc, visitor) => {
+            const date = visitor.createdAt.toISOString().split("T")[0];
+            acc[date] = (acc[date] || 0) + 1;
+            return acc;
+          },
+          {} as Record<string, number>,
+        );
+
+        chartData = Object.entries(visitorCountByDate).map(([date, count]) => ({
+          date,
+          value: count,
         }));
+
+        chartData.sort(
+          (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+        );
 
         reviews = domain.reviews.map((review) => ({
           reviewername: review.authorName || "Anonymous",
@@ -233,7 +418,6 @@ export async function onGetDashboardOverview(
 
   return { data: overviewData };
 }
-
 export async function onCreateDomain({
   url,
   projectId,
@@ -251,7 +435,8 @@ export async function onCreateDomain({
       projectId: projectId,
     },
   });
-  const apiUrl = process.env.API_SERVER_URL || "http://localhost:8080/api/v1";
+  const apiUrl =
+    process.env.NEXT_PUBLIC_API_SERVER_URL || "http://localhost:8080/api/v1";
   try {
     const response = await fetch(
       `${apiUrl}/domains/${domain.id}/${session?.user?.id}/analyze`,
